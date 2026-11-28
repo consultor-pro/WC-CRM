@@ -1897,6 +1897,7 @@ if (localStorage.getItem('crm_res_monitor_minimizado') !== 'false') {
         <button class="btn" onclick="abrirVendasParaLoja()" title="Colocar suas vendas em uma loja">🏬 Passar vendas para uma loja</button>
         <select id="comissaoSortOrder" onchange="renderComissoes()" style="max-width:210px">
           <option value="last">Últimos Cadastrados</option>
+          <option value="antigos">Mais antigos primeiro (Nº 1 primeiro)</option>
           <option value="az">Ordem Alfabética (A-Z)</option>
         </select>
       </div>
@@ -8053,11 +8054,19 @@ function renderComissoes(){
 
   let salesList = db.sales || [];
   if(!canSeeTeam) salesList = salesList.filter(s => MODO_HIERARQUIA ? hierVeFinanceiro(s) : (subNames.includes(s.responsavel) || s.responsavel === currentUser?.nome));
+  // Nº de ordem de cada venda (1 = a mais antiga), contado sobre todas as vendas que você
+  // enxerga, antes dos filtros — assim o número não muda quando você filtra por vendedor ou segmento.
+  const ordemVenda = {};
+  { const idxOrig = new Map((db.sales || []).map((v, i) => [v, i]));
+    salesList.slice().sort((a,b) => (new Date(a.date || 0) - new Date(b.date || 0)) || (idxOrig.get(a) - idxOrig.get(b)))
+      .forEach((v, i) => { ordemVenda[v.id] = i + 1; }); }
   if(filterU !== 'all') salesList = salesList.filter(s => s.responsavel === filterU);
   if(filterSeg !== 'all') salesList = salesList.filter(s => (s.segmento || 'Imóvel') === filterSeg);
 
   if(sortOrder === 'az'){
     salesList.sort((a,b) => (a.lead||'').localeCompare(b.lead||''));
+  } else if(sortOrder === 'antigos'){
+    salesList.sort((a,b) => (ordemVenda[a.id] || 0) - (ordemVenda[b.id] || 0));
   } else {
     salesList.sort((a,b) => new Date(b.date || 0) - new Date(a.date || 0));
   }
@@ -8239,7 +8248,8 @@ const startCol = 1, endCol = TOTAL_PARCELAS_COMISSAO;
 
   let headerHtml = `<tr>
     <th class="col-fixed" style="min-width:84px;width:84px;left:0">Data</th>
-    <th class="col-fixed" style="min-width:190px;left:84px">Venda / Cliente</th>
+    <th class="col-fixed" style="min-width:40px;width:40px;left:84px;text-align:center" title="Ordem da venda: 1 = a primeira que você fechou">Nº</th>
+    <th class="col-fixed" style="min-width:190px;left:124px">Venda / Cliente</th>
     <th style="min-width:96px">Vendedor</th>
     <th style="min-width:80px">Segmento</th>
     <th style="min-width:74px">Modalidade</th>
@@ -8285,7 +8295,8 @@ const startCol = 1, endCol = TOTAL_PARCELAS_COMISSAO;
       <td class="col-fixed" style="left:0">
         <small class="muted">${s.date ? new Date(s.date).toLocaleDateString('pt-BR') : '-'}</small>
       </td>
-      <td class="col-fixed" style="left:84px">
+      <td class="col-fixed" style="left:84px;text-align:center;font-weight:800;color:var(--muted)" title="Ordem da venda: 1 = a primeira que você fechou">${ordemVenda[s.id] || '-'}</td>
+      <td class="col-fixed" style="left:124px">
         <b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead('${s.leadId||''}')">${esc(s.lead)}</b>${hierSeloMatricula(s)}<br>
         <small class="muted"><span style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">Grp ${esc(s.grupo)} | Cota ${esc(s.cota)} ${s.contemplada?'[⭐]':''}</span> ${s.responsavel!==currentUser?.nome?`<span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor('${esc(s.responsavel)}')">(${esc(s.responsavel)})</span>`:''}</small>
       </td>
@@ -25823,7 +25834,7 @@ const ASSIST_BASE = [
     bt.after(leg);
     // minimizado: as 15 parcelas cabem na mesma tela (mês curto "10/26", valor e o "pago" empilhados)
     const css = document.createElement('style'); css.id = 'comisColEstilos';
-    css.textContent = `#comissaoExcelTable.comis-sem-detalhes tr > :nth-child(n+3):nth-child(-n+8) { display: none; }
+    css.textContent = `#comissaoExcelTable.comis-sem-detalhes tr > :nth-child(n+4):nth-child(-n+9) { display: none; }
       .comis-col-bt { font-size: 12.5px; padding: 6px 12px; margin: 4px 8px 10px 0; }
       .comis-legenda { display: inline-block; vertical-align: top; margin: 6px 0 10px; font-size: 12px; color: var(--muted, #64748b); }
       .comis-legenda > summary { cursor: pointer; list-style: none; user-select: none; }
@@ -25833,20 +25844,21 @@ const ASSIST_BASE = [
       .comis-legenda .cl-item { display: inline-flex; align-items: center; gap: 6px; }
       .comis-legenda .cl-item i { width: 14px; height: 14px; border-radius: 3px; flex: none; }
       .cmp-mes { display: none; }
-      #comissaoExcelTable.comis-sem-detalhes { table-layout: fixed; width: 100%; min-width: 1002px; }
+      #comissaoExcelTable.comis-sem-detalhes { table-layout: fixed; width: 100%; min-width: 1034px; }
       #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(1) { width: 72px; min-width: 72px !important; padding: 4px 3px !important; font-size: 10.5px; }
       #comissaoExcelTable.comis-sem-detalhes td:nth-child(1) small { font-size: 10.5px; }
-      #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(2) { width: 150px; min-width: 150px !important; left: 72px !important; padding: 4px 6px !important; font-size: 11.5px; }
-      #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(n+9) { min-width: 0 !important; width: auto; padding: 4px 2px !important; }
-      #comissaoExcelTable.comis-sem-detalhes th:nth-child(n+9) { font-size: 0 !important; }
-      #comissaoExcelTable.comis-sem-detalhes th:nth-child(n+9)::after { content: attr(data-curto); font-size: 10.5px; }
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) input[type=month] { display: none; }
+      #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(2) { width: 32px; min-width: 32px !important; left: 72px !important; padding: 4px 2px !important; font-size: 11px; }
+      #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(3) { width: 150px; min-width: 150px !important; left: 104px !important; padding: 4px 6px !important; font-size: 11.5px; }
+      #comissaoExcelTable.comis-sem-detalhes tr > :nth-child(n+10) { min-width: 0 !important; width: auto; padding: 4px 2px !important; }
+      #comissaoExcelTable.comis-sem-detalhes th:nth-child(n+10) { font-size: 0 !important; }
+      #comissaoExcelTable.comis-sem-detalhes th:nth-child(n+10)::after { content: attr(data-curto); font-size: 10.5px; }
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) input[type=month] { display: none; }
       #comissaoExcelTable.comis-sem-detalhes .cmp-mes { display: block; font-size: 10px; text-align: center; color: var(--muted, #64748b); cursor: pointer; font-weight: 700; }
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) > div > div { flex-direction: column; gap: 2px; align-items: stretch; }
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) input[type=number] { font-size: 10px !important; padding: 2px 1px !important; text-align: center !important; width: 100%; -moz-appearance: textfield; }
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) input[type=number]::-webkit-inner-spin-button,
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+9) input[type=checkbox] { margin: 0 auto !important; }`;
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) > div > div { flex-direction: column; gap: 2px; align-items: stretch; }
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) input[type=number] { font-size: 10px !important; padding: 2px 1px !important; text-align: center !important; width: 100%; -moz-appearance: textfield; }
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) input[type=number]::-webkit-inner-spin-button,
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+      #comissaoExcelTable.comis-sem-detalhes td:nth-child(n+10) input[type=checkbox] { margin: 0 auto !important; }`;
     document.head.appendChild(css);
     const marcar = () => {
       tab.querySelectorAll('tr:first-child th').forEach((th, i) => { const m = (th.textContent || '').match(/Parcela\s+(\d+)/); if (m) th.dataset.curto = 'P' + m[1]; });
