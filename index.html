@@ -7391,7 +7391,7 @@ function abrirMenuMaisMobile(){
     { id: 'aniversarios', label: '🎂 Aniversariantes' },
     { id: 'materialApoio', label: '📚 Material de Apoio' },
   { id: 'apresentacoes', label: '🎞️ Apresentações' },
-  { id: 'prospeccao', label: '🔎 Prospecção' },
+  // { id: 'prospeccao', label: '🔎 Prospecção' },   // Prospecção desativada por enquanto (projeto futuro)
     { id: 'informacoes', label: '📢 Informações & Arquivos' },
     { id: 'usuarios', label: '🛡️ Equipe & Hierarquia' },
     { id: 'consultoresVendas', label: '👔 Consultores & Vendas' },
@@ -20452,6 +20452,13 @@ setTimeout(() => { if (typeof currentUser !== 'undefined' && currentUser) aprCar
 .ph-titulo span { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--line); color: inherit; text-align: center; font-size: 11px; letter-spacing: 0; }
 .ph-linha { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: 13px; border-bottom: 1px dashed var(--line); min-width: 0; }
 .ph-linha:last-of-type { border-bottom: 0; }
+/* Prospecção desativada por enquanto (projeto futuro): o código continua, só não aparece */
+#btnNavProspeccao, #prospeccao { display: none !important; }
+.ph-wa { flex: 0 0 auto; font: inherit; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 6px; border: 1px solid var(--line); background: #fff; color: #15803d; cursor: pointer; white-space: nowrap; }
+.ph-wa:hover { border-color: #16a34a; background: #f0fdf4; }
+.ph-wa.feito { color: var(--muted); font-weight: 600; }
+[data-theme="dark"] .ph-wa { background: transparent; }
+
 .ph-hora { flex: 0 0 auto; min-width: 46px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .ph-hora.ph-etapa { min-width: 86px; font-weight: 700; font-size: 11.5px; color: var(--muted); }
 .ph-nome { flex: 0 1 auto; min-width: 0; font-weight: 700; cursor: pointer; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -20634,13 +20641,13 @@ function phFeitos(){
 }
 function phGravarFeitos(set){ try { localStorage.setItem(phChaveFeitos(), JSON.stringify({ dia: phHojeTxt(), chaves: [...set] })); } catch (e) {} }
 function phDesligados(){ try { const x = JSON.parse(localStorage.getItem(phChaveDesligados()) || '[]'); return Array.isArray(x) ? x : []; } catch (e) { return []; } }
-const PH_GRUPOS = { hoje: 'Compromissos de hoje', atrasados: 'Passaram do dia e continuam em aberto', parados: 'Leads esperando você', niver: 'Aniversariantes de hoje' };
+const PH_GRUPOS = { hoje: 'Compromissos de hoje', amanha: 'Reuniões de amanhã', atrasados: 'Passaram do dia e continuam em aberto', parados: 'Leads esperando você', niver: 'Aniversariantes de hoje' };
 function phChaveItem(grupo, x){
   if (grupo === 'parados') return 'l:' + (x.l && x.l.id);
   if (grupo === 'niver') return 'n:' + (x.leadId || x.nome || '');
   return 'm:' + (x.m && x.m.id);
 }
-let phUltimos = { hoje: [], atrasados: [], parados: [], niver: [] };
+let phUltimos = { hoje: [], amanha: [], atrasados: [], parados: [], niver: [] };
 function phFeitoGrupo(grupo, ev){
   if (ev) ev.stopPropagation();
   const f = phFeitos(); (phUltimos[grupo] || []).forEach(x => f.add(phChaveItem(grupo, x))); phGravarFeitos(f);
@@ -20674,7 +20681,7 @@ function phDados(){
   const porId = new Map(), porNome = new Map();
   (db.leads || []).forEach(l => { porId.set(l.id, l); const k = (l.nome || '').trim().toLowerCase(); if (k && !porNome.has(k)) porNome.set(k, l); });
   const leadDe = m => (m.leadId && porId.get(m.leadId)) || porNome.get((m.lead || '').trim().toLowerCase()) || null;
-  const reunioesPorNome = new Map(), hoje = [], atrasados = [];
+  const reunioesPorNome = new Map(), hoje = [], atrasados = [], amanha = [];
   (db.meetings || []).forEach(m => {
     if (!m.date) return;
     const k = (m.lead || '').trim().toLowerCase();
@@ -20684,8 +20691,9 @@ function phDados(){
     const t = new Date(m.date).getTime(); if (isNaN(t)) return;
     if (t >= ini && t < fim) hoje.push({ m, t, lead: leadDe(m) });
     else if (t < ini) atrasados.push({ m, t, lead: leadDe(m) });
+    else if (t < fim + 86400000 && phEhReuniao(m)) amanha.push({ m, t, lead: leadDe(m) });
   });
-  hoje.sort((a, b) => a.t - b.t); atrasados.sort((a, b) => b.t - a.t);
+  hoje.sort((a, b) => a.t - b.t); amanha.sort((a, b) => a.t - b.t); atrasados.sort((a, b) => b.t - a.t);
   // leads parados: mesma regra da coluna "próxima ação" da aba Leads
   const parados = [];
   (db.leads || []).forEach(l => {
@@ -20707,7 +20715,7 @@ function phDados(){
   const ehHoje = nasc => { const p = String(nasc || '').split('-').map(Number); return p[1] === mes && p[2] === dia; };
   (db.leads || []).forEach(l => { if (l.nasc && ehHoje(l.nasc) && canUserAccessLead(l)) niver.push({ nome: l.nome, tel: l.tel, leadId: l.id, tipo: 'Cliente' }); });
   (usersList || []).forEach(u => { if (u.nasc && ehHoje(u.nasc) && u.id !== currentUser.id) niver.push({ nome: u.nome, tel: u.tel, tipo: 'Equipe' }); });
-  return { hoje, atrasados, parados, niver };
+  return { hoje, amanha, atrasados, parados, niver };
 }
 function phTel(lead){
   if (!lead || !lead.tel) return '';
@@ -20725,8 +20733,8 @@ function renderParaHoje(){
     if (desligados.includes(g)) { d[g] = []; return; }
     const antes = d[g].length; d[g] = d[g].filter(x => !feitos.has(phChaveItem(g, x))); nFeitos += antes - d[g].length;
   });
-  phUltimos = { hoje: d.hoje, atrasados: d.atrasados, parados: d.parados, niver: d.niver };
-  const total = d.hoje.length + d.atrasados.length + d.parados.length + d.niver.length;
+  phUltimos = { hoje: d.hoje, amanha: d.amanha, atrasados: d.atrasados, parados: d.parados, niver: d.niver };
+  const total = d.hoje.length + d.amanha.length + d.atrasados.length + d.parados.length + d.niver.length;
   const fechado = phFechado();
   card.style.display = '';
   const dataTxt = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -20744,9 +20752,10 @@ function renderParaHoje(){
     const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const linhaReuniao = comData => x => `<div class="ph-linha">
         <span class="ph-hora">${comData ? new Date(x.t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' : ''}${hora(x.t)}</span>
-        <span class="ph-nome" onclick="openEventActionModal('${x.m.id}','meeting')" title="Abrir o compromisso">${x.m.tipo === 'followup' ? '📞' : '📹'} ${esc(x.m.lead || 'Sem nome')}</span>
-        <span class="ph-info">${esc(x.m.obj || (x.m.tipo === 'followup' ? 'Retorno' : ''))}</span>${phTel(x.lead)}</div>`;
+        <span class="ph-nome" onclick="openEventActionModal('${x.m.id}','meeting')" title="Abrir o compromisso">${x.m.tipo === 'followup' && !x.m.reuniao ? '📞' : ((x.m.modo === 'presencial' || x.m.reuniao === 'presencial') ? '📍' : '📹')} ${esc(x.m.lead || 'Sem nome')}</span>
+        <span class="ph-info">${esc(x.m.obj || (x.m.tipo === 'followup' ? 'Retorno' : ''))}</span>${phTel(x.lead)}${phBotaoWhats(x)}</div>`;
     html += grupo('hoje', 'Compromissos de hoje', d.hoje, linhaReuniao(false));
+    html += grupo('amanha', 'Reuniões de amanhã', d.amanha, linhaReuniao(false));
     html += grupo('atrasados', 'Passaram do dia e continuam em aberto', d.atrasados, linhaReuniao(true));
     html += grupo('parados', 'Leads esperando você', d.parados, x => `<div class="ph-linha">
         <span class="ph-hora ph-etapa">${esc(x.l.stage || 'Prospecção')}</span>
@@ -20756,7 +20765,7 @@ function renderParaHoje(){
       const wa = buildWhatsAppLink(x.tel, `Feliz aniversário, ${(x.nome || '').split(' ')[0]}! 🎉 Muita saúde, paz e conquistas. Um grande abraço!`);
       return `<div class="ph-linha"><span class="ph-hora ph-etapa">${x.tipo}</span>
         <span class="ph-nome" ${x.leadId ? `onclick="openLead('${x.leadId}')"` : 'style="cursor:default;text-decoration:none"'}>🎂 ${esc(x.nome || '')}</span>
-        <span class="ph-info"></span>${wa ? `<a class="btn green" style="font-size:12px;padding:4px 9px;text-decoration:none" href="${wa}" target="_blank" rel="noopener">Dar parabéns</a>` : ''}</div>`;
+        <span class="ph-info"></span>${wa ? `<a class="btn green" style="font-size:12px;padding:4px 9px;text-decoration:none" href="${wa}" target="_blank" rel="noopener" ${x.leadId ? `onclick="phRegistrarWhats('${x.leadId}','🎂 Parabéns de aniversário enviado pelo WhatsApp')"` : ''}>Dar parabéns</a>` : ''}</div>`;
     });
     if (!total) html += `<p class="muted" style="font-size:13px;margin:10px 0 0">${nFeitos ? 'Tudo feito por hoje. 👏' : 'Nenhum compromisso para hoje, nada atrasado e nenhum lead parado na sua carteira.'}</p>`;
     const rodapeInfo = [];
@@ -22732,7 +22741,7 @@ const ASSIST_BASE = [
     ['Comissões', ['comissao_como', 'comissao_recebi', 'comissao_mes', 'comissao_valor', 'comissao_imposto', 'comissao_recalc', 'comissao_naoaparece', 'incc']],
     ['Agenda', ['agenda_nova', 'agenda_editar', 'agenda_reagendar', 'agenda_google', 'agenda_vista', 'para_hoje']],
     ['Dashboard, ranking e relatório', ['dashboard', 'clientes_mes', 'meta', 'producao_lojas', 'relatorio', 'semaforo', 'resultado_loja', 'mapa_cotas']],
-    ['Simulador e prospecção', ['simulador', 'publicidade', 'proposta', 'sim_outros', 'sim_apresentacao', 'prospeccao', 'prospeccao_chave']],
+    ['Simulador', ['simulador', 'publicidade', 'proposta', 'sim_outros', 'sim_apresentacao', 'prospeccao', 'prospeccao_chave']],
     ['Outras ferramentas', ['aniversarios', 'parabens', 'parabens_foto', 'calculadora', 'material', 'apresentacoes', 'informacoes', 'gastos', 'consultores_vendas']],
     ['Equipe, lojas e cargos', ['cargos', 'quem_ve', 'membro_novo', 'membro_editar', 'membro_varias_lojas', 'membro_desativar', 'lojas', 'adm_contas', 'adm_cadastro']],
     ['Dados, backup e problemas', ['desfazer', 'recuperar', 'backup', 'mesclar', 'celular_novo', 'lento', 'atualizar', 'zerar', 'perfil', 'identidade', 'privacidade']]
@@ -26942,6 +26951,7 @@ function rpEnviarConvite(id){
   const m = (db.meetings || []).find(x => x.id === id); if (!m) return;
   const lead = (m.leadId && (db.leads || []).find(l => l.id === m.leadId)) || (db.leads || []).find(l => l.nome === m.lead);
   sendWhatsAppInvite(m.lead, lead ? lead.tel : '', m.date, m.obj || '', m.meetUrl || '', m.modo, m.local);
+  if (lead && buildWhatsAppLink(lead.tel)) { registrarAcaoAutomaticaLead(lead.id, `📲 Convite da reunião enviado pelo WhatsApp para ${new Date(m.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}`); save(); }
 }
 </script>
 <script id="retornoReuniaoScript">
@@ -26981,6 +26991,63 @@ function rrSalvarLocal(followId){
   save(); if (typeof showToast === 'function') showToast('Local da reunião salvo.');
   openEventActionModal(f.id, 'meeting');
 }
+</script>
+<script id="whatsNivel1Script">
+// ===== WhatsApp (nível 1, gratuito): lembrete de reunião e atalhos no "Para hoje" =====
+// Continua abrindo o WhatsApp do próprio consultor — quem aperta "enviar" é ele.
+function phEhReuniao(m){ return !!m && (m.tipo !== 'followup' || !!m.reuniao); }
+function phRegistrarWhats(leadId, texto){
+  try { registrarAcaoAutomaticaLead(leadId, texto); save(); } catch (e) {}
+}
+function phBotaoWhats(x){
+  const m = x && x.m, lead = x && x.lead;
+  if (!m || !lead || !buildWhatsAppLink(lead.tel)) return '';
+  if (!phEhReuniao(m)) return `<button type="button" class="ph-wa" title="Escolher uma mensagem pronta e abrir no WhatsApp" onclick="event.stopPropagation();abrirMensagensProntas('${lead.id}')">Mensagem</button>`;
+  const hojeTxt = new Date().toDateString();
+  const jaFoi = m.lembreteWhats && new Date(m.lembreteWhats).toDateString() === hojeTxt;
+  return `<button type="button" class="ph-wa${jaFoi ? ' feito' : ''}" title="${jaFoi ? 'Lembrete já enviado hoje. Toque para mandar de novo.' : 'Abrir o WhatsApp com o lembrete da reunião pronto'}" onclick="event.stopPropagation();phLembrarReuniao('${m.id}')">${jaFoi ? '✓ Lembrado' : 'Lembrar'}</button>`;
+}
+function phTextoLembrete(m){
+  const d = new Date(m.date), hoje = new Date();
+  const amanha = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1);
+  const quando = d.toDateString() === hoje.toDateString() ? 'hoje' : (d.toDateString() === amanha.toDateString() ? 'amanhã' : 'no dia ' + d.toLocaleDateString('pt-BR'));
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const nome = String(m.lead || '').trim().split(/\s+/)[0] || '';
+  const presencial = m.modo === 'presencial' || m.reuniao === 'presencial';
+  let onde = '';
+  if (presencial) onde = m.local ? `\n📍 *Local:* ${m.local}` : '';
+  else onde = m.meetUrl ? `\n📹 *Link da reunião:* ${m.meetUrl}` : '';
+  return `Olá${nome ? ' *' + nome + '*' : ''}, tudo bem?\n\nPassando para lembrar da nossa reunião *${quando} às ${hora}*.${onde}\n\nSe surgir algum imprevisto, é só me avisar. Até lá!`;
+}
+function phLembrarReuniao(id){
+  const m = (db.meetings || []).find(x => x.id === id); if (!m) return;
+  const lead = (m.leadId && (db.leads || []).find(l => l.id === m.leadId)) || (db.leads || []).find(l => (l.nome || '').trim().toLowerCase() === (m.lead || '').trim().toLowerCase());
+  const link = lead && buildWhatsAppLink(lead.tel, phTextoLembrete(m));
+  if (!link) { showToast('⚠️ Este cliente não tem WhatsApp válido no cadastro.'); return; }
+  window.open(link, '_blank');   // no próprio clique, para o navegador não bloquear
+  m.lembreteWhats = new Date().toISOString();
+  registrarAcaoAutomaticaLead(lead.id, `📲 Lembrete da reunião de ${new Date(m.date).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} enviado pelo WhatsApp`);
+  save();
+  renderParaHoje();
+}
+</script>
+<script id="prospeccaoDesativadaScript">
+// ===== ABA PROSPECÇÃO DESATIVADA (projeto futuro) =====
+// Todo o código da aba continua no arquivo. Para religar, é só trocar para true.
+const PROSPECCAO_ATIVA = false;
+(function(){
+  if (PROSPECCAO_ATIVA) return;
+  const tirar = (lista, teste) => { if (!Array.isArray(lista)) return; for (let i = lista.length - 1; i >= 0; i--) if (teste(lista[i])) lista.splice(i, 1); };
+  try { tirar(TOUR_STEPS, x => x && x.id === 'aba-prospeccao'); } catch (e) {}
+  try { tirar(MENU_ITENS_OCULTAVEIS, x => x && x.id === 'prospeccao'); } catch (e) {}
+  try { tirar(ASSIST_BASE, x => x && /^prospeccao/.test(x.id || '')); } catch (e) {}
+  const showAntes = show;
+  show = function(id, btn){
+    if (id === 'prospeccao') { const b = document.querySelector('#btnNavDashboard') || [...document.querySelectorAll('button')].find(x => (x.getAttribute('onclick') || '').includes("'dashboard'")); return showAntes.call(this, 'dashboard', b); }
+    return showAntes.apply(this, arguments);
+  };
+  window.show = show;
+})();
 </script>
 <script id="mapaTudoScript">
 // ===== MAPA DE COTAS: as 10.000 cotas numa tela só =====
