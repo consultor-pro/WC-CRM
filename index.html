@@ -27049,6 +27049,495 @@ const PROSPECCAO_ATIVA = false;
   window.show = show;
 })();
 </script>
+<style id="visualLimpoCss">
+/* ===================== VISUAL LIMPO =====================
+   Uma cor de destaque só (vermelho), botões neutros, títulos sóbrios,
+   menos sombra e menos cor. Tudo neste bloco: para voltar ao visual
+   antigo, basta apagar este <style> e o <script id="visualLimpoScript">. */
+:root { --vl-txt: #1f2937; --vl-sub: #6b7280; --vl-borda: #e5e7eb; --vl-borda-forte: #d0d5dd; --vl-fundo: #f6f7f9; --vl-hover: #f9fafb; }
+:root[data-theme="dark"] { --vl-txt: #e6edf3; --vl-sub: #8b949e; --vl-borda: #30363d; --vl-borda-forte: #3d444d; --vl-fundo: #0d1117; --vl-hover: #1c2128; }
+body { background: var(--vl-fundo); }
+.main { background: var(--vl-fundo); }
+
+/* topo */
+.top > div:first-child > span:not(.cloud-status) { display: none; }
+#pageTitle { font-family: var(--font-body) !important; font-weight: 650; font-size: 21px !important; letter-spacing: -0.01em; color: var(--vl-txt); }
+.cloud-status { background: transparent !important; border: 0 !important; color: var(--vl-sub) !important; font-weight: 500 !important; font-size: 11.5px !important; padding: 0 !important; }
+
+/* cartões */
+.card, .kpi { background: var(--card) !important; border: 1px solid var(--vl-borda) !important; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.04) !important; }
+.kpi::before { display: none !important; }
+.kpi small { font-weight: 600; letter-spacing: .03em; color: var(--vl-sub); }
+.kpi strong { font-family: var(--font-body) !important; font-weight: 700; }
+
+/* títulos */
+.main h1, .main h2, .main h3, #modal h2, #modal h3 { font-family: var(--font-body) !important; text-shadow: none !important; letter-spacing: -0.01em; color: var(--vl-txt); }
+.main .card > h2, .main .card h2, #modal h2 { font-size: 18px; font-weight: 650; }
+.main h3 { font-size: 15px; font-weight: 650; }
+.main .card small.muted, .main .card p.muted { color: var(--vl-sub); }
+
+/* botões: neutros; só o principal (primary) é vermelho */
+.main .btn, #modal .btn, .sidebar-footer .btn {
+  background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important;
+  font-weight: 600 !important; border-radius: 8px !important; box-shadow: 0 1px 2px rgba(16,24,40,.05); filter: none !important;
+}
+.main .btn:hover, #modal .btn:hover, .sidebar-footer .btn:hover { background: var(--vl-hover) !important; border-color: #98a2b3 !important; }
+.main .btn.primary, #modal .btn.primary { background: var(--red) !important; color: #fff !important; border-color: var(--red) !important; }
+.main .btn.primary:hover, #modal .btn.primary:hover { background: #a90d27 !important; border-color: #a90d27 !important; }
+.main .btn.danger, #modal .btn.danger { color: #b42318 !important; }
+.main .btn:disabled, #modal .btn:disabled { opacity: .5; }
+.sidebar-footer .btn { background: transparent !important; color: #c9d1d9 !important; border-color: #30363d !important; box-shadow: none; }
+.sidebar-footer .btn:hover { background: #1c2128 !important; }
+/* botões pequenos das tabelas */
+.tc-btn { background: var(--card); border: 1px solid var(--vl-borda-forte); color: var(--vl-txt); font-weight: 600; border-radius: 6px; }
+.tc-btn.forte { background: var(--card); color: var(--vl-txt); border-color: var(--vl-borda-forte); }
+.tc-btn.perigo { color: #b42318; }
+
+/* abas internas: sublinhado em vez de botão vermelho cheio */
+.tab-pills { border-bottom: 1px solid var(--vl-borda) !important; gap: 4px !important; padding-bottom: 0 !important; }
+.tab-pill { background: transparent !important; color: var(--vl-sub) !important; border-radius: 0 !important; border-bottom: 2px solid transparent !important; padding: 9px 12px !important; font-weight: 600 !important; margin-bottom: -1px; }
+.tab-pill:hover { color: var(--vl-txt) !important; }
+.tab-pill.active { color: var(--vl-txt) !important; border-bottom-color: var(--red) !important; }
+
+/* campos */
+.main input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), .main select, .main textarea,
+#modal input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]), #modal select, #modal textarea { border-color: var(--vl-borda-forte); border-radius: 8px; }
+.main input:focus, .main select:focus, .main textarea:focus, #modal input:focus, #modal select:focus, #modal textarea:focus { outline: none; border-color: #98a2b3 !important; box-shadow: 0 0 0 3px rgba(152,162,179,.25); }
+.field label { color: var(--vl-sub) !important; font-weight: 600 !important; }
+
+/* tabelas */
+.main th { font-size: 11.5px; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--vl-sub); }
+.excel-table thead th { background: var(--vl-hover) !important; color: var(--vl-sub) !important; border-color: var(--vl-borda) !important; }
+
+/* scripts do Material de Apoio: claros como o resto */
+.script-card { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda) !important; }
+.script-card h4 { color: var(--vl-txt) !important; }
+.script-box { background: var(--vl-hover) !important; color: var(--vl-txt) !important; border-left-color: var(--vl-borda-forte) !important; }
+.script-gancho { color: var(--vl-sub) !important; }
+.edit-badge { background: var(--card) !important; color: var(--vl-sub) !important; border-color: var(--vl-borda-forte) !important; }
+
+/* botão Dúvidas: discreto */
+.as-bt, #assistBt, button.as-flutuante { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important; box-shadow: 0 4px 14px rgba(16,24,40,.12) !important; }
+
+/* avisos no canto (toasts): neutros */
+.toast, #toast, .toast-msg { background: #1f2937 !important; border-left: 0 !important; }
+
+/* telas vazias */
+.empty-state { color: var(--vl-sub); font-size: 13.5px; line-height: 1.6; padding: 28px 16px; }
+.empty-state .emoji { opacity: .55; filter: grayscale(1); }
+.vl-dica-vazio { display: block; font-size: 12.5px; color: var(--vl-sub); margin-top: 4px; }
+
+/* sininho com pendências */
+.notif-btn { position: relative; background: var(--card) !important; border: 1px solid var(--vl-borda-forte); border-radius: 8px !important; color: var(--vl-txt); }
+.vl-pend { padding: 10px 12px; border: 1px solid var(--vl-borda); border-radius: 10px; margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.vl-pend b { display: block; }
+.vl-pend small { color: var(--vl-sub); }
+.vl-pend-tit { font-size: 11.5px; font-weight: 700; color: var(--vl-sub); text-transform: uppercase; letter-spacing: .04em; margin-top: 12px; }
+
+/* primeiros passos */
+.vl-passos { margin-bottom: 16px; }
+.vl-passos-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.vl-passos-topo h2 { margin: 0; }
+.vl-passos-barra { height: 4px; background: var(--vl-borda); border-radius: 99px; margin: 12px 0 4px; overflow: hidden; }
+.vl-passos-barra i { display: block; height: 100%; background: var(--red); border-radius: 99px; }
+.vl-passo { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--vl-borda); }
+.vl-passo:last-child { border-bottom: 0; }
+.vl-passo-num { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--vl-borda-forte); display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--vl-sub); }
+.vl-passo.ok .vl-passo-num { background: #16a34a; border-color: #16a34a; color: #fff; }
+.vl-passo-txt { flex: 1; min-width: 0; }
+.vl-passo-txt b { display: block; font-size: 13.5px; }
+.vl-passo-txt small { color: var(--vl-sub); font-size: 12.5px; }
+.vl-passo.ok .vl-passo-txt b { color: var(--vl-sub); text-decoration: line-through; text-decoration-color: var(--vl-borda-forte); }
+.vl-link { background: none; border: 0; color: var(--vl-sub); font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 4px; }
+
+/* modo simples do menu */
+body.vl-simples .sidebar .nav > button:not(.vl-essencial):not(.vl-mais) { display: none !important; }
+body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
+.sidebar .nav > button.vl-mais { color: #8b949e; font-size: 12.5px; margin-top: 6px; border-top: 1px solid #30363d; border-radius: 0; padding-top: 12px; }
+.sidebar .nav > button.vl-mais:hover { background: transparent; color: #fff; }
+
+/* ajustes finos */
+.main #relBotao { background: var(--card) !important; color: var(--vl-txt) !important; border-color: var(--vl-borda-forte) !important; }
+#assistBtn { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important; box-shadow: 0 4px 14px rgba(16,24,40,.12) !important; }
+#assistBtn .as-ic { filter: grayscale(1); opacity: .7; }
+#leads > .row:first-child { border-bottom: 1px solid var(--vl-borda); gap: 4px !important; }
+#leads > .row:first-child .btn { background: transparent !important; border: 0 !important; border-bottom: 2px solid transparent !important; border-radius: 0 !important; box-shadow: none !important; color: var(--vl-sub) !important; margin-bottom: -1px; }
+#leads > .row:first-child .btn.primary { color: var(--vl-txt) !important; border-bottom-color: var(--red) !important; background: transparent !important; }
+#painelExportacaoExcelCRM { background: transparent !important; border: 0 !important; padding: 0 0 4px !important; }
+#painelExportacaoExcelCRM > div:first-child { display: none; }
+#painelExportacaoExcelCRM button { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important; font-weight: 600 !important; padding: 8px 12px !important; }
+#gastosResumoCards > div { background: var(--card) !important; border-color: var(--vl-borda) !important; }
+#comissoes .kpi, #comissoes .kpi.kpi-cor { border: 1px solid var(--vl-borda) !important; box-shadow: none !important; }
+.excel-float-nav button { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important; box-shadow: 0 4px 14px rgba(16,24,40,.12) !important; }
+.main .excel-table th, .main table thead th { background: var(--vl-hover) !important; color: var(--vl-sub) !important; border-color: var(--vl-borda) !important; }
+
+/* aba Leads: ações coloridas em cima, busca + um botão "Filtros" que abre as opções */
+#leadsBarra.vl-vazio { display: none !important; }
+#painelExportacaoExcelCRM { display: none !important; }
+.vl-lt-l1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; width: 100%; }
+.vl-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vl-lt-l2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; width: 100%; }
+.vl-lt-l2 #leadSearch { flex: 1 1 260px; max-width: 460px !important; margin: 0 !important; }
+.main #vlLeadsTopo #leadsFiltrosBt { display: inline-flex !important; }
+.main #vlLeadsTopo #leadsFiltrosLimpar { display: inline-flex; }
+#vlFiltrosPainel { display: none; width: 100%; margin-top: 10px; padding: 14px; border: 1px solid var(--vl-borda); border-radius: 10px; background: var(--vl-hover);
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
+#vlFiltrosPainel.aberto { display: grid; }
+.main #leadsFiltrosBt.primary { background: #fef3f2 !important; color: #b42318 !important; border-color: #fecdca !important; }
+#vlFiltrosPainel label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--vl-sub); }
+#vlFiltrosPainel select { max-width: none !important; width: 100% !important; margin: 0 !important; background: var(--card); }
+/* cores das ações (só aqui, para não confundir com os filtros) */
+.main .btn.vl-acao-importar { background: #eff8ff !important; color: #175cd3 !important; border-color: #b2ddff !important; }
+.main .btn.vl-acao-importar:hover { background: #d1e9ff !important; }
+.main .btn.vl-acao-exportar { background: #f4f3ff !important; color: #5925dc !important; border-color: #d9d6fe !important; }
+.main .btn.vl-acao-exportar:hover { background: #ebe9fe !important; }
+.main .btn.vl-acao-whats { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+.main .btn.vl-acao-whats:hover { background: #15803d !important; border-color: #15803d !important; }
+[data-theme="dark"] .main .btn.vl-acao-importar { background: rgba(46,144,250,.12) !important; color: #84caff !important; border-color: rgba(46,144,250,.35) !important; }
+[data-theme="dark"] .main .btn.vl-acao-exportar { background: rgba(122,90,248,.12) !important; color: #bdb4fe !important; border-color: rgba(122,90,248,.35) !important; }
+@media (max-width: 768px) { .vl-acoes { justify-content: flex-start; } .vl-acoes .btn { flex: 1 1 46%; justify-content: center; } }
+
+/* mesmo modelo de filtro nas outras abas */
+.vl-fbt-barra { display: inline-flex; gap: 8px; align-items: center; }
+.vl-fpainel { display: none; width: 100%; margin: 10px 0 12px; padding: 14px; border: 1px solid var(--vl-borda); border-radius: 10px; background: var(--vl-hover);
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
+.vl-fpainel.aberto { display: grid; }
+.vl-fpainel label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--vl-sub); }
+.vl-fpainel select, .vl-fpainel input { max-width: none !important; width: 100% !important; margin: 0 !important; background: var(--card); }
+.vl-fpainel .vl-fpainel-extra { display: flex; gap: 6px; align-items: flex-end; }
+.main .btn.vl-fbt.primary { background: #fef3f2 !important; color: #b42318 !important; border-color: #fecdca !important; }
+.vl-oculto { display: none !important; }
+</style>
+<script id="visualLimpoScript">
+// ===================== VISUAL LIMPO =====================
+(function(){
+  // ---------- 1. nomes curtos no menu e no título do topo ----------
+  const NOMES = { dashboard: 'Início', leads: 'Leads e clientes', mapaCotas: 'Mapa de cotas', semaforo: 'Ranking', agenda: 'Agenda',
+    simulador: 'Simulador', comissoes: 'Comissões', calculadora: 'Calculadora', aniversarios: 'Aniversariantes', materialApoio: 'Material de apoio',
+    apresentacoes: 'Apresentações', informacoes: 'Mural', usuarios: 'Equipe', configuracoes: 'Configurações', consultoresVendas: 'Consultores e vendas',
+    indicesGrupo: 'INCC e INPC', gastos: 'Gastos' };
+  const ANTIGOS = { dashboard: ['Dashboard & Vendas', 'Dashboard'], leads: ['Leads & Carteira'], mapaCotas: ['Mapa de Cotas'], semaforo: ['Semáforo & Ranking'],
+    agenda: ['Agenda Comercial'], simulador: ['SIMULADOR'], comissoes: ['Cálculo de Comissão'], materialApoio: ['Material de Apoio'],
+    informacoes: ['Informações & Arquivos'], usuarios: ['Equipe & Hierarquia'], consultoresVendas: ['Consultores & Vendas'] };
+  try { Object.keys(NOMES).forEach(k => { if (typeof PAGE_TITLES !== 'undefined' && (!PAGE_TITLES[k] || (ANTIGOS[k] || []).includes(PAGE_TITLES[k]) || PAGE_TITLES[k] === NOMES[k])) PAGE_TITLES[k] = NOMES[k]; }); } catch (e) {}
+  function idDoBotao(b){ const m = (b.getAttribute('onclick') || '').match(/show\('([^']+)'/); return m ? m[1] : null; }
+  function renomearMenu(){
+    document.querySelectorAll('.sidebar .nav > button, .mobile-nav button').forEach(b => {
+      const id = idDoBotao(b); if (!id || !NOMES[id]) return;
+      const lab = b.querySelector('.nav-label') || b.querySelector('span:not(.nav-icon)');
+      if (lab && (ANTIGOS[id] || []).includes(lab.textContent.trim())) lab.textContent = NOMES[id];
+    });
+    const t = document.getElementById('pageTitle'), ativa = document.querySelector('.page.active');
+    if (t && ativa && NOMES[ativa.id] && (ANTIGOS[ativa.id] || []).includes(t.textContent.trim())) t.textContent = NOMES[ativa.id];
+  }
+
+  // ---------- 2. títulos longos ficam curtos ----------
+  const TITULOS = {
+    'Agenda de Reuniões & Google Calendar Oficial': ['Agenda', 'Suas reuniões e retornos. Conecte o Google para criar o link do Meet sozinho.'],
+    'Aniversariantes (Equipe & Clientes)': ['Aniversariantes'],
+    'Planilha Editável de Projeção & Cálculo de Comissões': ['Comissões'],
+    'Gestão de Consultores & Vendas': ['Consultores e vendas'],
+    'Valorização de Crédito — INCC e INPC': ['Reajuste do crédito (INCC e INPC)'],
+    'Mural de Informações, Arquivos & Comunicados': ['Mural', 'Comunicados, links e arquivos para a equipe.'],
+    'Carteira de Leads & Clientes': ['Carteira', ''],
+    'Mapa Geral de Cotas (1 a 10.000) - Toda a Empresa': ['Mapa de cotas', 'Cotas vendidas, contempladas e canceladas, de 1 a 10.000.'],
+    'Semáforo & Ranking de Desempenho': ['Ranking', 'O desempenho de cada consultor no período.'],
+    'SIMULADOR': ['Simulador', 'Simule cotas, lances e compare com financiamento.'],
+    'Scripts de Abordagem por Nicho': ['Scripts por nicho', 'Falas prontas para cada tipo de cliente. Toque para abrir.'],
+    'Parcelas Vencidas Sem Marcar como Recebidas': ['Parcelas vencidas sem marcar como recebidas'],
+    'Projeção Consolidada de Recebimentos por Mês (Fluxo Futuro)': ['Recebimentos por mês'],
+    'Projeção Detalhada por Venda & Meses (Campos Editáveis na Tabela)': ['Parcelas por venda'],
+    'Exportação de Carteira (Excel)': ['Exportar carteira (Excel)'],
+    'Filtro de Progresso Comercial': ['Resultados do período'],
+    'Central de Notificações': ['Avisos'],
+    'Mapa Geral de Cotas': ['Mapa de cotas'],
+    'Pódio do Período': ['Pódio do período'],
+    'Grupos Cadastrados': ['Grupos cadastrados'],
+    'Histórico de Reajustes Aplicados': ['Reajustes aplicados'],
+    'Evolução Mensal': ['Evolução mensal'],
+    'Gastos Pessoais': ['Gastos pessoais'],
+    'Consultores': ['Consultores']
+  };
+  const EMOJI_INICIO = /^[\s‍️]*(?:[←-⇿⌀-⏿①-➿⤀-⥿⬀-⯿〰〽㊗㊙]|\p{Extended_Pictographic})(?:[️‍⃣]|\p{Extended_Pictographic}|[\u{1F3FB}-\u{1F3FF}])*\s+/u;
+  const tem_letra = /[\p{L}\p{N}]/u;
+  function primeiroTexto(el){
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+    return w.nextNode();
+  }
+  // tira o emoji do começo (só quando sobra texto depois dele)
+  function semEmoji(el){
+    const n = primeiroTexto(el); if (!n) return;
+    const v = n.nodeValue, m = v.match(EMOJI_INICIO);
+    if (m && tem_letra.test(v.slice(m[0].length) + (el.textContent || '').slice(v.length))) n.nodeValue = v.slice(m[0].length);
+  }
+  function encurtarTitulo(h){
+    const n = primeiroTexto(h); if (!n) return;
+    const txt = n.nodeValue.trim();
+    const novo = TITULOS[txt]; if (!novo) return;
+    n.nodeValue = n.nodeValue.replace(txt, novo[0]);
+    if (novo.length > 1) {
+      const sub = h.nextElementSibling && /^(SMALL|P)$/.test(h.nextElementSibling.tagName) ? h.nextElementSibling : (h.parentElement && h.parentElement.nextElementSibling && /^(SMALL|P)$/.test(h.parentElement.nextElementSibling.tagName) && h.parentElement.children.length === 1 ? h.parentElement.nextElementSibling : null);
+      const sub2 = sub || (h.parentElement && [...h.parentElement.children].find(x => x !== h && /^(SMALL|P)$/.test(x.tagName)));
+      if (sub2) { if (novo[1]) sub2.textContent = novo[1]; else sub2.style.display = 'none'; }
+    }
+  }
+  // textos das telas vazias que ensinam o próximo passo
+  const VAZIOS = {
+    'Nenhum aniversariante encontrado.': 'Coloque a data de nascimento no cadastro do cliente ou do colega para ele aparecer aqui.',
+    'Nenhum reajuste aplicado ainda.': 'Quando o reajuste anual de um grupo for aplicado, ele aparece aqui.',
+    'Ainda sem vendas suficientes no período para montar o pódio.': 'O pódio aparece quando houver vendas lançadas no período escolhido.'
+  };
+  function dicaVazio(el){
+    if (el.querySelector('.vl-dica-vazio')) return;
+    const txt = (el.textContent || '').trim(); const dica = VAZIOS[txt]; if (!dica) return;
+    const s = document.createElement('span'); s.className = 'vl-dica-vazio'; s.textContent = dica; el.appendChild(s);
+  }
+  const SEL_EMOJI = '.main h1, .main h2, .main h3, .main h4:not(.scr-dobra h4), .main th, .main .btn, .main .tab-pill, .main summary, .main .field > label, #modal h2, #modal h3, #modal .btn, #modal .field > label, .kpi small, .main .kpi';
+  let agendado = false;
+  function limpar(){
+    agendado = false;
+    try {
+      document.querySelectorAll(SEL_EMOJI).forEach(semEmoji);
+      document.querySelectorAll('.main h2, .main h3, #modal h2').forEach(encurtarTitulo);
+      document.querySelectorAll('.main td, .main .empty-state, .main p').forEach(el => { if (el.children.length <= 1) dicaVazio(el); });
+      renomearMenu();
+      vlCoresAcoes();
+      if (document.getElementById('btnContatosLote') && !document.querySelector('.vl-acoes #btnContatosLote')) vlArrumarLeads();
+    } catch (e) { console.warn('[visual limpo]', e); }
+  }
+  function agendar(){ if (!agendado) { agendado = true; requestAnimationFrame(limpar); } }
+  new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true });
+
+  // ---------- 3. avisos vão para o sininho ----------
+  window.vlPendencias = { backup: null, codigo: false };
+  const bannerAntes = window.mostrarBannerBackup;
+  if (typeof bannerAntes === 'function') {
+    window.mostrarBannerBackup = mostrarBannerBackup = function(msg){ vlPendencias.backup = msg; vlBadge(); };
+    const removerAntes = window.removerBannerBackup;
+    window.removerBannerBackup = removerBannerBackup = function(){ vlPendencias.backup = null; vlBadge(); return removerAntes && removerAntes.apply(this, arguments); };
+  }
+  const toastAntes = window.showToast;
+  if (typeof toastAntes === 'function') {
+    window.showToast = showToast = function(msg){
+      if (/código de recuperação/i.test(String(msg || '')) && /Gere/i.test(String(msg || ''))) { vlPendencias.codigo = true; vlBadge(); return; }
+      return toastAntes.apply(this, arguments);
+    };
+  }
+  function nPend(){ return (vlPendencias.backup ? 1 : 0) + (vlPendencias.codigo && !(typeof currentUser !== 'undefined' && currentUser && currentUser.recoveryHash) ? 1 : 0); }
+  function vlBadge(){ try { updateNotifBadge(); } catch (e) {} }
+  const badgeAntes = window.updateNotifBadge;
+  if (typeof badgeAntes === 'function') {
+    window.updateNotifBadge = updateNotifBadge = function(){
+      const r = badgeAntes.apply(this, arguments);
+      const el = document.getElementById('notifBadgeCount'); if (!el) return r;
+      let lidas = 0; try { lidas = notificacoesVisiveis().filter(n => !n.read).length; } catch (e) {}
+      const tot = lidas + nPend(); el.textContent = tot; el.style.display = tot > 0 ? 'inline-block' : 'none';
+      return r;
+    };
+  }
+  const abrirAntes = window.openNotificationsModal;
+  if (typeof abrirAntes === 'function') {
+    window.openNotificationsModal = openNotificationsModal = function(){
+      const r = abrirAntes.apply(this, arguments);
+      const box = document.getElementById('modalContent'); if (!box) return r;
+      const itens = [];
+      if (vlPendencias.backup) itens.push(`<div class="vl-pend"><div><b>Fazer uma cópia de segurança</b><small>${esc(vlPendencias.backup)} Os dados ficam só neste aparelho.</small></div><button class="btn primary" onclick="exportData()">Baixar cópia</button></div>`);
+      if (vlPendencias.codigo && !(currentUser && currentUser.recoveryHash)) itens.push(`<div class="vl-pend"><div><b>Gerar o código de recuperação da senha</b><small>Serve para entrar de novo se você esquecer a senha.</small></div><button class="btn" onclick="closeModal();show('configuracoes')">Abrir</button></div>`);
+      if (itens.length) { const h = box.querySelector('.between'); const d = document.createElement('div'); d.innerHTML = `<div class="vl-pend-tit">Pendências</div>${itens.join('')}<div class="vl-pend-tit">Notificações</div>`; if (h) h.after(d); else box.prepend(d); }
+      return r;
+    };
+  }
+
+  // ---------- 4. primeiros passos (para quem está chegando) ----------
+  const chavePassos = () => 'crm_vl_passos_fechado_' + (typeof EQUIPE_ID !== 'undefined' ? EQUIPE_ID : '') + '_' + ((typeof currentUser !== 'undefined' && currentUser && currentUser.id) || '');
+  function meu(x){ return !x.responsavel || !currentUser || x.responsavel === currentUser.nome; }
+  window.vlFecharPassos = function(){ try { localStorage.setItem(chavePassos(), '1'); } catch (e) {} vlRenderPassos(); };
+  window.vlIr = function(acao){
+    if (acao === 'lead') { try { openLead(); } catch (e) {} }
+    else if (acao === 'reuniao') { try { show('agenda', [...document.querySelectorAll('.nav button')].find(b => (b.getAttribute('onclick') || '').includes("'agenda'"))); setTimeout(() => { try { openMeeting(); } catch (e) {} }, 80); } catch (e) {} }
+    else if (acao === 'venda') { try { const l = (db.leads || []).find(x => meu(x) && canUserAccessLead(x)); if (l) openSaleModal(l.id); else { showToast('Cadastre um lead primeiro: a venda fica no cadastro dele.'); openLead(); } } catch (e) {} }
+  };
+  window.vlRenderPassos = function(){
+    const dash = document.getElementById('dashboard'); if (!dash || typeof currentUser === 'undefined' || !currentUser) return;
+    let card = document.getElementById('vlPassos');
+    let fechado = false; try { fechado = localStorage.getItem(chavePassos()) === '1'; } catch (e) {}
+    if (fechado) { if (card) card.remove(); return; }
+    if (!card) { card = document.createElement('div'); card.id = 'vlPassos'; card.className = 'card vl-passos'; dash.prepend(card); }
+    const temLead = (db.leads || []).some(meu), temReu = (db.meetings || []).some(m => meu(m) && (m.tipo !== 'followup' || m.reuniao)), temVenda = (db.sales || []).some(meu);
+    const passos = [
+      ['lead', 'Cadastre o seu primeiro lead', 'Nome e telefone já bastam. O resto você completa depois.', temLead, 'Cadastrar lead'],
+      ['reuniao', 'Agende uma reunião', 'Ela aparece na Agenda e no "Para hoje", com lembrete pelo WhatsApp.', temReu, 'Agendar'],
+      ['venda', 'Lance a sua primeira venda', 'A comissão de cada mês é calculada sozinha a partir dela.', temVenda, 'Lançar venda']
+    ];
+    const feitos = passos.filter(x => x[3]).length;
+    card.innerHTML = `<div class="vl-passos-topo"><div><h2>Primeiros passos</h2><small class="muted">${feitos === 3 ? 'Tudo pronto. Você já usa o essencial do CRM.' : 'Três passos para começar a usar o CRM.'}</small></div>
+        <button class="vl-link" onclick="vlFecharPassos()">${feitos === 3 ? 'Fechar' : 'Já conheço o CRM'}</button></div>
+      <div class="vl-passos-barra"><i style="width:${Math.round(feitos / 3 * 100)}%"></i></div><small class="muted">${feitos} de 3</small>
+      ${passos.map((x, i) => `<div class="vl-passo${x[3] ? ' ok' : ''}"><span class="vl-passo-num">${x[3] ? '✓' : i + 1}</span><div class="vl-passo-txt"><b>${x[1]}</b><small>${x[2]}</small></div>${x[3] ? '' : `<button class="btn${i === passos.findIndex(y => !y[3]) ? ' primary' : ''}" onclick="vlIr('${x[0]}')">${x[4]}</button>`}</div>`).join('')}`;
+  };
+
+  // ---------- 5. modo simples do menu ----------
+  const ESSENCIAIS = ['dashboard', 'leads', 'agenda', 'simulador', 'comissoes'];
+  const chaveMenu = () => 'crm_vl_menu_tudo_' + (typeof EQUIPE_ID !== 'undefined' ? EQUIPE_ID : '');
+  window.vlAlternarMenu = function(){
+    const tudo = !document.body.classList.contains('vl-simples');
+    try { localStorage.setItem(chaveMenu(), tudo ? '0' : '1'); } catch (e) {}
+    vlAplicarMenu();
+  };
+  window.vlAplicarMenu = function(){
+    const nav = document.querySelector('.sidebar .nav'); if (!nav) return;
+    nav.querySelectorAll(':scope > button').forEach(b => { const id = idDoBotao(b); if (ESSENCIAIS.includes(id)) b.classList.add('vl-essencial'); });
+    let mais = nav.querySelector('.vl-mais');
+    if (!mais) { mais = document.createElement('button'); mais.type = 'button'; mais.className = 'vl-mais'; mais.onclick = vlAlternarMenu; nav.appendChild(mais); }
+    let tudo = false; try { tudo = localStorage.getItem(chaveMenu()) === '1'; } catch (e) {}
+    document.body.classList.toggle('vl-simples', !tudo);
+    mais.innerHTML = tudo ? '<span class="nav-label">▴ Mostrar menos</span>' : '<span class="nav-label">▾ Mais ferramentas</span>';
+  };
+
+
+  // ---------- 6. aba Leads: ações em cima (coloridas), busca e um botão só de Filtros ----------
+  const ROTULOS_FILTRO = { leadFilterScore: 'Score', leadFilterStage: 'Etapa', leadFilterOrigem: 'Origem', leadFilterIndicador: 'Quem indicou', leadFilterUser: 'Responsável', leadSortOrder: 'Ordem da lista' };
+  function vlArrumarLeads(){
+    const barra = document.getElementById('leadsBarra'); if (!barra) return;
+    const cab = barra.parentElement; if (!cab) return;
+    let topo = document.getElementById('vlLeadsTopo');
+    if (!topo) {
+      const tit = [...cab.children].find(x => x !== barra);
+      topo = document.createElement('div'); topo.id = 'vlLeadsTopo'; topo.style.width = '100%';
+      topo.innerHTML = '<div class="vl-lt-l1"><div class="vl-lt-tit"></div><div class="vl-acoes"></div></div><div class="vl-lt-l2"></div><div id="vlFiltrosPainel"></div>';
+      cab.insertBefore(topo, barra);
+      if (tit) topo.querySelector('.vl-lt-tit').appendChild(tit);
+      const l2 = topo.querySelector('.vl-lt-l2'), painel = topo.querySelector('#vlFiltrosPainel');
+      const busca = document.getElementById('leadSearch'); if (busca) l2.appendChild(busca);
+      ['leadsFiltrosBt', 'leadsFiltrosLimpar'].forEach(id => { const el = document.getElementById(id); if (el) l2.appendChild(el); });
+      Object.keys(ROTULOS_FILTRO).forEach(id => {
+        const sel = document.getElementById(id); if (!sel) return;
+        const lab = document.createElement('label'); lab.textContent = ROTULOS_FILTRO[id]; lab.appendChild(sel); painel.appendChild(lab);
+      });
+      painel.addEventListener('change', () => { try { leadsFiltrosContar(); } catch (e) {} });
+      // botão de exportar a carteira em Excel (o painel antigo some)
+      const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'btn vl-acao-exportar'; ex.id = 'vlExportarExcel';
+      ex.textContent = 'Exportar Excel'; ex.title = 'Baixar a carteira completa (cota, parcela, valor e datas) em Excel';
+      ex.onclick = () => { try { exportarClientesParaExcel(); } catch (e) { showToast('Não deu para gerar o Excel agora.'); } };
+      topo.querySelector('.vl-acoes').appendChild(ex);
+    }
+    // ações (inclui o "Vários contatos", que é colocado depois por outro trecho do CRM)
+    const acoes = topo.querySelector('.vl-acoes'), ordem = ['btnContatosLote', 'abrirImportarPlanilha', 'abrirExportarLeads', 'vlExportarExcel', 'seqAbrir'];
+    const tipo = { btnContatosLote: 'vl-acao-importar', abrirImportarPlanilha: 'vl-acao-importar', abrirExportarLeads: 'vl-acao-exportar', vlExportarExcel: 'vl-acao-exportar', seqAbrir: 'vl-acao-whats' };
+    const achar = k => document.getElementById(k) || [...barra.querySelectorAll('button'), ...acoes.querySelectorAll('button')].find(b => (b.getAttribute('onclick') || '').startsWith(k + '('));
+    ordem.forEach(k => { const b = achar(k); if (!b) return; b.classList.remove('green', 'blue', 'purple', 'gray', 'gold'); b.classList.add(tipo[k]); acoes.appendChild(b); });
+    barra.classList.toggle('vl-vazio', !barra.querySelector('select, input, button'));
+  }
+  window.leadsFiltrosAlternar = leadsFiltrosAlternar = function(){
+    const p = document.getElementById('vlFiltrosPainel'), b = document.getElementById('leadsBarra');
+    if (p) p.classList.toggle('aberto'); if (b) b.classList.toggle('aberto', !!(p && p.classList.contains('aberto')));
+    try { leadsFiltrosContar(); } catch (e) {}
+  };
+
+
+  // ---------- 7. o mesmo modelo de filtro nas outras abas (menos Material de apoio e Apresentações) ----------
+  // cada aba: um seletor de referência; todos os seletores da mesma linha vão para o painel "Filtros"
+  const FILTRO_ABAS = [
+    { aba: 'dashboard', ref: 'dashPeriodFilter', extras: ['customDateInputs'] },
+    { aba: 'comissoes', ref: 'comissaoFilterUser' },
+    { aba: 'mapaCotas', ref: 'cotaFilterConsultor' },
+    { aba: 'semaforo', ref: 'semaforoPeriodType' },
+    { aba: 'aniversarios', ref: 'niverTypeFilter' },
+    { aba: 'agenda', ref: 'agendaFilterUser' }
+  ];
+  const ROTULOS = { dashFilterConsultor: 'Consultor', dashPeriodFilter: 'Período', comissaoFilterUser: 'Carteira', comissaoFilterSegmento: 'Segmento',
+    comissaoSortOrder: 'Ordem da lista', cotaFilterConsultor: 'Consultor', cotaCategoryFilter: 'Segmento ou situação', cotaRangeSelect: 'Faixa de cotas',
+    semaforoPeriodType: 'Período', semaforoDateFilter: 'Data de referência', semaforoStatusFilter: 'Situação', niverTypeFilter: 'Categoria',
+    niverMonthFilter: 'Mês do aniversário', agendaFilterUser: 'Consultor' };
+  const NAO_CONTA = ['comissaoSortOrder', 'cotaRangeSelect', 'semaforoDateFilter'];
+  const vlFiltros = {};
+  function rotuloDe(el){
+    if (ROTULOS[el.id]) return ROTULOS[el.id];
+    let p = el.previousElementSibling; if (p && p.tagName === 'LABEL') return p.textContent.replace(/:\s*$/, '').trim();
+    const w = el.parentElement; const l = w && w.querySelector(':scope > label'); if (l) return l.textContent.replace(/:\s*$/, '').trim();
+    return '';
+  }
+  // o padrão de cada filtro é o valor que o CRM escolhe quando a aba abre pela primeira vez
+  function vlFixarPadroes(aba){ const f = vlFiltros[aba]; if (!f) return; f.campos.forEach(c => { if (c.padrao === null) c.padrao = c.el.value; }); }
+  function vlFiltroContar(aba){
+    const f = vlFiltros[aba]; if (!f) return;
+    const ativa = document.querySelector('.page.active'); if (ativa && ativa.id === aba) vlFixarPadroes(aba);
+    f.campos.forEach(c => { const l = c.el.parentElement; if (l) l.classList.toggle('vl-oculto', c.el.style.display === 'none' || c.el.hidden); });
+    const visiveis = f.campos.filter(c => !(c.el.style.display === 'none' || c.el.hidden));
+    f.bt.parentElement.classList.toggle('vl-oculto', !visiveis.length && !f.painel.querySelector('.vl-fpainel-extra:not([style*="none"])'));
+    const n = visiveis.filter(c => !NAO_CONTA.includes(c.el.id) && c.padrao !== null && c.el.value !== c.padrao).length;
+    const aberto = f.painel.classList.contains('aberto');
+    f.bt.textContent = (aberto ? 'Fechar filtros' : 'Filtros') + (n ? ' (' + n + ')' : '');
+    f.bt.classList.toggle('primary', n > 0);
+    f.limpar.style.display = n ? '' : 'none';
+  }
+  window.vlFiltroAlternar = function(aba){ const f = vlFiltros[aba]; if (!f) return; f.painel.classList.toggle('aberto'); vlFiltroContar(aba); };
+  window.vlFiltroLimpar = function(aba){
+    const f = vlFiltros[aba]; if (!f) return;
+    f.campos.forEach(c => { if (NAO_CONTA.includes(c.el.id) || c.padrao === null || c.el.value === c.padrao) return; c.el.value = c.padrao; c.el.dispatchEvent(new Event('change', { bubbles: true })); });
+    vlFiltroContar(aba);
+  };
+  function vlMontarFiltro(cfg){
+    if (vlFiltros[cfg.aba]) return;
+    const ref = document.getElementById(cfg.ref); if (!ref) return;
+    const sec = document.getElementById(cfg.aba); if (!sec || !sec.contains(ref)) return;
+    let linha = ref.parentElement; if (linha && linha.classList.contains('sm-filtro')) linha = linha.parentElement;
+    if (!linha) return;
+    const sels = [...linha.querySelectorAll('select, input[type=date]')].filter(el => el.id && !el.closest('.vl-fpainel'));
+    if (!sels.length) return;
+    const painel = document.createElement('div'); painel.className = 'vl-fpainel'; painel.dataset.aba = cfg.aba;
+    const campos = [];
+    sels.forEach(el => {
+      const txt = rotuloDe(el);
+      const p = el.previousElementSibling; if (p && p.tagName === 'LABEL') p.classList.add('vl-oculto');
+      const wrap = el.parentElement && el.parentElement.classList.contains('sm-filtro') ? el.parentElement : null;
+      const lab = document.createElement('label'); lab.textContent = txt; lab.appendChild(el); painel.appendChild(lab);
+      if (wrap) wrap.classList.add('vl-oculto');
+      campos.push({ el, padrao: null });
+    });
+    linha.querySelectorAll(':scope > label').forEach(l => l.classList.add('vl-oculto'));
+    (cfg.extras || []).forEach(id => { const x = document.getElementById(id); if (x) { x.classList.add('vl-fpainel-extra'); painel.appendChild(x); } });
+    const caixa = document.createElement('span'); caixa.className = 'vl-fbt-barra';
+    caixa.innerHTML = `<button type="button" class="btn vl-fbt" onclick="vlFiltroAlternar('${cfg.aba}')">Filtros</button><button type="button" class="btn" style="display:none" onclick="vlFiltroLimpar('${cfg.aba}')">Limpar</button>`;
+    const busca = linha.querySelector(':scope > input[type=text]');
+    if (busca && busca.nextSibling) linha.insertBefore(caixa, busca.nextSibling); else linha.insertBefore(caixa, linha.firstChild);
+    // painel embaixo do bloco do cabeçalho (fora de linhas "título | filtros")
+    let depois = linha; if (linha.parentElement && linha.parentElement.classList.contains('between')) depois = linha.parentElement;
+    depois.after(painel);
+    vlFiltros[cfg.aba] = { painel, campos, bt: caixa.children[0], limpar: caixa.children[1] };
+    painel.addEventListener('change', () => vlFiltroContar(cfg.aba));
+    vlFiltroContar(cfg.aba);
+  }
+  function vlMontarFiltros(){ FILTRO_ABAS.forEach(c => { try { vlMontarFiltro(c); } catch (e) { console.warn('[filtros]', c.aba, e); } }); }
+  // cores das ações (mesma ideia da aba Leads), fora de Material de apoio e Apresentações
+  function vlCoresAcoes(){
+    document.querySelectorAll('.main .page:not(#materialApoio):not(#apresentacoes) .btn:not(.primary):not(.vl-acao-importar):not(.vl-acao-exportar):not(.vl-acao-whats)').forEach(b => {
+      if (b.closest('table') || b.closest('.vl-fpainel')) return;
+      const t = (b.textContent || '').trim();
+      if (/^(Importar|Passar vendas)/i.test(t)) b.classList.add('vl-acao-importar');
+      else if (/^Exportar/i.test(t) && b.id !== 'relBotao') b.classList.add('vl-acao-exportar');
+    });
+  }
+
+  // ---------- ligações ----------
+  const showAntes = show;
+  window.show = show = function(id){
+    const r = showAntes.apply(this, arguments);
+    if (id === 'dashboard') setTimeout(vlRenderPassos, 0);
+    if (id === 'leads') setTimeout(vlArrumarLeads, 0);
+    setTimeout(() => { vlMontarFiltros(); if (vlFiltros[id]) vlFiltroContar(id); }, 0);
+    agendar();
+    return r;
+  };
+  const saveAntes = window.save;
+  if (typeof saveAntes === 'function') window.save = save = function(){ const r = saveAntes.apply(this, arguments); try { if (document.getElementById('vlPassos')) vlRenderPassos(); } catch (e) {} return r; };
+  function iniciar(){ try { vlArrumarLeads(); } catch (e) {} try { vlMontarFiltros(); } catch (e) {} const bn = document.getElementById('backupReminderBanner'); if (bn) bn.remove(); vlAplicarMenu(); vlRenderPassos(); renomearMenu(); limpar(); vlBadge(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else setTimeout(iniciar, 0);
+  // depois do login o menu e o painel são montados de novo
+  const initAntes = window.initAuth;
+  if (typeof initAntes === 'function') window.initAuth = initAuth = function(){ const r = initAntes.apply(this, arguments); setTimeout(iniciar, 50); return r; };
+})();
+</script>
 <script id="mapaTudoScript">
 // ===== MAPA DE COTAS: as 10.000 cotas numa tela só =====
 // Botão "Ver as 10.000 numa tela" abre uma tela cheia com uma grade de 100 x 100 quadradinhos (cota 1 no canto
