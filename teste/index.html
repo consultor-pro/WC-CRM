@@ -27170,6 +27170,32 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
 #comissoes .kpi, #comissoes .kpi.kpi-cor { border: 1px solid var(--vl-borda) !important; box-shadow: none !important; }
 .excel-float-nav button { background: var(--card) !important; color: var(--vl-txt) !important; border: 1px solid var(--vl-borda-forte) !important; box-shadow: 0 4px 14px rgba(16,24,40,.12) !important; }
 .main .excel-table th, .main table thead th { background: var(--vl-hover) !important; color: var(--vl-sub) !important; border-color: var(--vl-borda) !important; }
+
+/* aba Leads: ações coloridas em cima, busca + um botão "Filtros" que abre as opções */
+#leadsBarra.vl-vazio { display: none !important; }
+#painelExportacaoExcelCRM { display: none !important; }
+.vl-lt-l1 { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; width: 100%; }
+.vl-acoes { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.vl-lt-l2 { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; width: 100%; }
+.vl-lt-l2 #leadSearch { flex: 1 1 260px; max-width: 460px !important; margin: 0 !important; }
+.main #vlLeadsTopo #leadsFiltrosBt { display: inline-flex !important; }
+.main #vlLeadsTopo #leadsFiltrosLimpar { display: inline-flex; }
+#vlFiltrosPainel { display: none; width: 100%; margin-top: 10px; padding: 14px; border: 1px solid var(--vl-borda); border-radius: 10px; background: var(--vl-hover);
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 12px; }
+#vlFiltrosPainel.aberto { display: grid; }
+.main #leadsFiltrosBt.primary { background: #fef3f2 !important; color: #b42318 !important; border-color: #fecdca !important; }
+#vlFiltrosPainel label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--vl-sub); }
+#vlFiltrosPainel select { max-width: none !important; width: 100% !important; margin: 0 !important; background: var(--card); }
+/* cores das ações (só aqui, para não confundir com os filtros) */
+.main .btn.vl-acao-importar { background: #eff8ff !important; color: #175cd3 !important; border-color: #b2ddff !important; }
+.main .btn.vl-acao-importar:hover { background: #d1e9ff !important; }
+.main .btn.vl-acao-exportar { background: #f4f3ff !important; color: #5925dc !important; border-color: #d9d6fe !important; }
+.main .btn.vl-acao-exportar:hover { background: #ebe9fe !important; }
+.main .btn.vl-acao-whats { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+.main .btn.vl-acao-whats:hover { background: #15803d !important; border-color: #15803d !important; }
+[data-theme="dark"] .main .btn.vl-acao-importar { background: rgba(46,144,250,.12) !important; color: #84caff !important; border-color: rgba(46,144,250,.35) !important; }
+[data-theme="dark"] .main .btn.vl-acao-exportar { background: rgba(122,90,248,.12) !important; color: #bdb4fe !important; border-color: rgba(122,90,248,.35) !important; }
+@media (max-width: 768px) { .vl-acoes { justify-content: flex-start; } .vl-acoes .btn { flex: 1 1 46%; justify-content: center; } }
 </style>
 <script id="visualLimpoScript">
 // ===================== VISUAL LIMPO (protótipo) =====================
@@ -27264,6 +27290,7 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
       document.querySelectorAll('.main h2, .main h3, #modal h2').forEach(encurtarTitulo);
       document.querySelectorAll('.main td, .main .empty-state, .main p').forEach(el => { if (el.children.length <= 1) dicaVazio(el); });
       renomearMenu();
+      if (document.getElementById('btnContatosLote') && !document.querySelector('.vl-acoes #btnContatosLote')) vlArrumarLeads();
     } catch (e) { console.warn('[visual limpo]', e); }
   }
   function agendar(){ if (!agendado) { agendado = true; requestAnimationFrame(limpar); } }
@@ -27355,17 +27382,58 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
     mais.innerHTML = tudo ? '<span class="nav-label">▴ Mostrar menos</span>' : '<span class="nav-label">▾ Mais ferramentas</span>';
   };
 
+
+  // ---------- 6. aba Leads: ações em cima (coloridas), busca e um botão só de Filtros ----------
+  const ROTULOS_FILTRO = { leadFilterScore: 'Score', leadFilterStage: 'Etapa', leadFilterOrigem: 'Origem', leadFilterIndicador: 'Quem indicou', leadFilterUser: 'Responsável', leadSortOrder: 'Ordem da lista' };
+  function vlArrumarLeads(){
+    const barra = document.getElementById('leadsBarra'); if (!barra) return;
+    const cab = barra.parentElement; if (!cab) return;
+    let topo = document.getElementById('vlLeadsTopo');
+    if (!topo) {
+      const tit = [...cab.children].find(x => x !== barra);
+      topo = document.createElement('div'); topo.id = 'vlLeadsTopo'; topo.style.width = '100%';
+      topo.innerHTML = '<div class="vl-lt-l1"><div class="vl-lt-tit"></div><div class="vl-acoes"></div></div><div class="vl-lt-l2"></div><div id="vlFiltrosPainel"></div>';
+      cab.insertBefore(topo, barra);
+      if (tit) topo.querySelector('.vl-lt-tit').appendChild(tit);
+      const l2 = topo.querySelector('.vl-lt-l2'), painel = topo.querySelector('#vlFiltrosPainel');
+      const busca = document.getElementById('leadSearch'); if (busca) l2.appendChild(busca);
+      ['leadsFiltrosBt', 'leadsFiltrosLimpar'].forEach(id => { const el = document.getElementById(id); if (el) l2.appendChild(el); });
+      Object.keys(ROTULOS_FILTRO).forEach(id => {
+        const sel = document.getElementById(id); if (!sel) return;
+        const lab = document.createElement('label'); lab.textContent = ROTULOS_FILTRO[id]; lab.appendChild(sel); painel.appendChild(lab);
+      });
+      painel.addEventListener('change', () => { try { leadsFiltrosContar(); } catch (e) {} });
+      // botão de exportar a carteira em Excel (o painel antigo some)
+      const ex = document.createElement('button'); ex.type = 'button'; ex.className = 'btn vl-acao-exportar'; ex.id = 'vlExportarExcel';
+      ex.textContent = 'Exportar Excel'; ex.title = 'Baixar a carteira completa (cota, parcela, valor e datas) em Excel';
+      ex.onclick = () => { try { exportarClientesParaExcel(); } catch (e) { showToast('Não deu para gerar o Excel agora.'); } };
+      topo.querySelector('.vl-acoes').appendChild(ex);
+    }
+    // ações (inclui o "Vários contatos", que é colocado depois por outro trecho do CRM)
+    const acoes = topo.querySelector('.vl-acoes'), ordem = ['btnContatosLote', 'abrirImportarPlanilha', 'abrirExportarLeads', 'vlExportarExcel', 'seqAbrir'];
+    const tipo = { btnContatosLote: 'vl-acao-importar', abrirImportarPlanilha: 'vl-acao-importar', abrirExportarLeads: 'vl-acao-exportar', vlExportarExcel: 'vl-acao-exportar', seqAbrir: 'vl-acao-whats' };
+    const achar = k => document.getElementById(k) || [...barra.querySelectorAll('button'), ...acoes.querySelectorAll('button')].find(b => (b.getAttribute('onclick') || '').startsWith(k + '('));
+    ordem.forEach(k => { const b = achar(k); if (!b) return; b.classList.remove('green', 'blue', 'purple', 'gray', 'gold'); b.classList.add(tipo[k]); acoes.appendChild(b); });
+    barra.classList.toggle('vl-vazio', !barra.querySelector('select, input, button'));
+  }
+  window.leadsFiltrosAlternar = leadsFiltrosAlternar = function(){
+    const p = document.getElementById('vlFiltrosPainel'), b = document.getElementById('leadsBarra');
+    if (p) p.classList.toggle('aberto'); if (b) b.classList.toggle('aberto', !!(p && p.classList.contains('aberto')));
+    try { leadsFiltrosContar(); } catch (e) {}
+  };
+
   // ---------- ligações ----------
   const showAntes = show;
   window.show = show = function(id){
     const r = showAntes.apply(this, arguments);
     if (id === 'dashboard') setTimeout(vlRenderPassos, 0);
+    if (id === 'leads') setTimeout(vlArrumarLeads, 0);
     agendar();
     return r;
   };
   const saveAntes = window.save;
   if (typeof saveAntes === 'function') window.save = save = function(){ const r = saveAntes.apply(this, arguments); try { if (document.getElementById('vlPassos')) vlRenderPassos(); } catch (e) {} return r; };
-  function iniciar(){ const bn = document.getElementById('backupReminderBanner'); if (bn) bn.remove(); vlAplicarMenu(); vlRenderPassos(); renomearMenu(); limpar(); vlBadge(); }
+  function iniciar(){ try { vlArrumarLeads(); } catch (e) {} const bn = document.getElementById('backupReminderBanner'); if (bn) bn.remove(); vlAplicarMenu(); vlRenderPassos(); renomearMenu(); limpar(); vlBadge(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else setTimeout(iniciar, 0);
   // depois do login o menu e o painel são montados de novo
   const initAntes = window.initAuth;
