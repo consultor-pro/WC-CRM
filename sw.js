@@ -2,9 +2,9 @@
 // Guarda uma cópia do app no dispositivo para ele abrir mesmo sem internet.
 //
 // IMPORTANTE: toda vez que você atualizar o index.html e subir uma nova
-// versão, mude o número abaixo (ex: 'elo-crm-v136'). Isso força o navegador
+// versão, mude o número abaixo (ex: 'elo-crm-v137'). Isso força o navegador
 // a baixar a versão nova em vez de continuar usando a cópia antiga salva.
-const CACHE_NAME = 'elo-crm-v136';
+const CACHE_NAME = 'elo-crm-v137';
 
 const ARQUIVOS_ESSENCIAIS = [
   './',

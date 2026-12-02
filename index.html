@@ -1764,9 +1764,9 @@ if (localStorage.getItem('crm_res_monitor_minimizado') !== 'false') {
    <div class="between" style="margin-bottom:12px;gap:10px;flex-wrap:wrap">
      <div>
        <h2>💬 Mensagens Prontas</h2>
-       <small class="muted">Mensagens de WhatsApp por nicho e por fase da venda. Abra pelo botão de WhatsApp do lead (na lista, nas Notas ou na Agenda): o nome do cliente e o seu já vão preenchidos.</small>
+       <small class="muted">Crie as suas próprias mensagens de WhatsApp, separadas por nicho e por fase da venda. Já vem uma de exemplo para você usar ou editar. Abra pelo botão de WhatsApp do lead (na lista, nas Notas ou na Agenda): o nome do cliente e o seu já vão preenchidos.</small>
      </div>
-     <div class="row" style="gap:8px"><button class="btn primary" onclick="msgEditar()">+ Nova mensagem</button><button class="btn" onclick="msgRestaurarPadroes()">↺ Restaurar padrões</button></div>
+     <div class="row" style="gap:8px"><button class="btn primary" onclick="msgEditar()">+ Nova mensagem</button><button class="btn" onclick="msgRestaurarPadroes()">↺ Restaurar mensagem de exemplo</button></div>
    </div>
    <div class="row" style="gap:10px;flex-wrap:wrap;margin-bottom:10px">
      <div class="field" style="min-width:200px;flex:1"><label>Seu nome nas mensagens</label><input id="msgMeuNomeInput" onchange="msgDefinirCampo('meuNome', this.value)"></div>
@@ -10161,9 +10161,9 @@ const MSG_NICHOS_BASE = [
 ];
 
 function msgPadroes(){
-  // Só a mensagem de apresentação (início de conversa) de cada nicho.
-  // As outras fases você cria em Leads › 💬 Mensagens Prontas.
-  return MSG_NICHOS_BASE.map(b => ({ nicho: b.n, fase: 'Apresentação', titulo: 'Primeiro contato', texto: b.apres }));
+  // Só UMA mensagem padrão (Geral › Primeiro contato), de exemplo.
+  // As outras cada consultor cria do jeito dele em Leads › Mensagens Prontas.
+  return MSG_NICHOS_BASE.filter(b => b.n === 'Geral').map(b => ({ nicho: b.n, fase: 'Apresentação', titulo: 'Primeiro contato', texto: b.apres }));
 }
 
 // Mensagens padrão que existiam antes e foram retiradas (só some quem ainda
@@ -10174,6 +10174,16 @@ function msgLimparAntigas(d){
   const nichos = MSG_NICHOS_BASE.map(b => b.n);
   d.lista = (d.lista || []).filter(m => !(nichos.includes(m.nicho) && (MSG_RETIRADAS[m.fase] || []).includes(m.titulo)));
   d.soApresentacao = true;
+  return true;
+}
+
+// Tira as mensagens padrão dos outros nichos, mas só as que ninguém editou
+// (texto igual ao original). As que o consultor mexeu ou criou continuam.
+function msgDeixarUmaPadrao(d){
+  if (!d || d.umaPadrao) return false;
+  const originais = new Map(MSG_NICHOS_BASE.filter(b => b.n !== 'Geral').map(b => [b.n, b.apres]));
+  d.lista = (d.lista || []).filter(m => !(originais.has(m.nicho) && m.fase === 'Apresentação' && m.titulo === 'Primeiro contato' && String(m.texto || '').trim() === String(originais.get(m.nicho)).trim()));
+  d.umaPadrao = true;
   return true;
 }
 
@@ -10188,10 +10198,11 @@ function msgDados(){
   let d = db.mensagensProntas[uid];
   if (!d || !Array.isArray(d.lista)) {
     try { d = JSON.parse(localStorage.getItem(msgChaveLocal()) || 'null'); } catch (e) { d = null; }
-    if (!d || !Array.isArray(d.lista)) d = { lista: msgPadroes().map(m => Object.assign({ id: msgNovoId() }, m)), meuNome: '', video: '', soApresentacao: true };
+    if (!d || !Array.isArray(d.lista)) d = { lista: msgPadroes().map(m => Object.assign({ id: msgNovoId() }, m)), meuNome: '', video: '', soApresentacao: true, umaPadrao: true };
     db.mensagensProntas[uid] = d;
   }
-  if (msgLimparAntigas(d)) { try { localStorage.setItem(msgChaveLocal(), JSON.stringify(d)); } catch (e) {} }
+  const limpou = msgLimparAntigas(d), deixouUma = msgDeixarUmaPadrao(d);
+  if (limpou || deixouUma) { try { localStorage.setItem(msgChaveLocal(), JSON.stringify(d)); } catch (e) {} }
   return d;
 }
 function msgLista(){ return msgDados().lista; }
@@ -10382,7 +10393,7 @@ function renderMensagensTab(){
       <small class="muted">${MSG_FASE_ICONE[m.fase] || '💬'} ${esc(m.fase || '')}</small>
       <div class="msg-card-txt">${esc(msgPreencher(m.texto, exemplo))}</div>
       <div class="row" style="gap:4px;margin-top:8px"><button class="tc-btn" onclick="msgEditar('${m.id}')">Editar</button><button class="tc-btn" onclick="msgDuplicar('${m.id}')">Duplicar</button><button class="tc-btn perigo" onclick="msgExcluir('${m.id}')">Excluir</button></div>
-    </div>`).join('') || '<div class="empty-state"><span class="emoji">💬</span>Nenhuma mensagem com esses filtros.</div>';
+    </div>`).join('') || (d.lista.length ? '<div class="empty-state"><span class="emoji">💬</span>Nenhuma mensagem com esses filtros.</div>' : '<div class="empty-state"><span class="emoji">💬</span>Você ainda não tem mensagens.<br>Clique em <b>+ Nova mensagem</b> e crie a sua, do seu jeito.</div>');
   const cont = document.getElementById('msgContador');
   if (cont) cont.textContent = `${itens.length} de ${d.lista.length} mensagens`;
 }
@@ -10458,7 +10469,7 @@ function msgExcluir(id){
   renderMensagensTab();
 }
 function msgRestaurarPadroes(){
-  if (!confirm('Trazer de volta a mensagem de apresentação padrão dos nichos que estiverem sem ela? As suas mensagens continuam como estão.')) return;
+  if (!confirm('Trazer de volta a mensagem de exemplo (Geral › Primeiro contato)? As suas mensagens continuam como estão.')) return;
   const lista = msgLista();
   const chave = m => [m.nicho, m.fase, m.titulo].join('|').toLowerCase();
   const existentes = new Set(lista.map(chave));
@@ -10466,7 +10477,7 @@ function msgRestaurarPadroes(){
   msgPadroes().forEach(p => { if (!existentes.has(chave(p))) { lista.push(Object.assign({ id: msgNovoId() }, p)); n++; } });
   msgSalvar();
   renderMensagensTab();
-  showToast(n ? `✅ ${n} mensagem(ns) restaurada(s).` : 'Todas as mensagens padrão já estão na lista.');
+  showToast(n ? '✅ Mensagem de exemplo de volta na lista.' : 'A mensagem de exemplo já está na lista.');
 }
 
 // ---------- Vídeo explicativo guardado no aparelho (enviado como arquivo) ----------
