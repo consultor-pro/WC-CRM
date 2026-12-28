@@ -1,6 +1,6 @@
 {
-  "name": "Elo CRM",
-  "short_name": "Elo CRM",
+  "name": "WC-CRM",
+  "short_name": "WC-CRM",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
