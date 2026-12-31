@@ -4,7 +4,7 @@
 // IMPORTANTE: toda vez que você atualizar o index.html e subir uma nova
 // versão, mude o número abaixo (ex: 'elo-crm-v138'). Isso força o navegador
 // a baixar a versão nova em vez de continuar usando a cópia antiga salva.
-const CACHE_NAME = 'elo-crm-v138';
+const CACHE_NAME = 'elo-crm-v139';
 
 const ARQUIVOS_ESSENCIAIS = [
   './',
@@ -29,7 +29,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((nomes) =>
       Promise.all(
         nomes
-          .filter((nome) => nome !== CACHE_NAME)
+          .filter((nome) => nome !== CACHE_NAME && /^elo-crm-v\d+$/.test(nome)) // só as versões antigas DESTE CRM
           .map((nome) => caches.delete(nome))
       )
     ).then(() => self.clients.claim())
@@ -41,6 +41,9 @@ self.addEventListener('activate', (event) => {
 // salva localmente. Toda resposta boa da internet também é salva de novo.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  // só guarda os arquivos deste CRM e as bibliotecas públicas; respostas do banco (Supabase) e de outros serviços nunca ficam no aparelho
+  const endereco = new URL(event.request.url);
+  if (endereco.origin !== self.location.origin && !['cdn.jsdelivr.net', 'cdnjs.cloudflare.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'accounts.google.com', 'apis.google.com'].includes(endereco.hostname)) return;
   // dados do Google Maps nunca são guardados no aparelho (regra do Google)
   if (new URL(event.request.url).hostname === 'places.googleapis.com') return;
   // manuais (PDF e vídeo) da Central de Ajuda: abertos direto da internet, sem guardar cópia

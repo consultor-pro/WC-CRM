@@ -103,7 +103,7 @@
 
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="https://apis.google.com/js/api.js" async defer></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -3016,7 +3016,7 @@ function gavetaPeloEndereco(){
     return nome || GAVETA_ANTIGA;
   } catch (e) { return GAVETA_ANTIGA; }
 }
-const EQUIPE_ID = urlParams.get('equipe') || GAVETA_FIXA || gavetaPeloEndereco();
+const EQUIPE_ID = GAVETA_FIXA || gavetaPeloEndereco(); // o endereço (?equipe=) não escolhe mais a gaveta
 
 // Mudança de gaveta: na primeira vez que este CRM abre com a gaveta nova, ele
 // traz tudo que estava na antiga (e só então esvazia a antiga). Cada item é
@@ -3193,7 +3193,7 @@ function filterCommandPalette(term){
     saleMatches = hierVendasVisiveis()
       .filter(s => (s.lead || '').toLowerCase().includes(q) || (s.grupo || '').toLowerCase().includes(q) || (s.cota || '').toLowerCase().includes(q))
       .slice(0, 8)
-      .map(s => ({ type: 'sale', id: s.id, label: s.lead, sub: `Grp ${s.grupo || '-'} | Cota ${s.cota || '-'} · ${esc(s.responsavel || '')}` }));
+      .map(s => ({ type: 'sale', id: s.id, label: s.lead, sub: `Grp ${esc(s.grupo || '-')} | Cota ${esc(s.cota || '-')} · ${esc(s.responsavel || '')}` }));
   }
 
   let userMatches = [];
@@ -3211,15 +3211,15 @@ function filterCommandPalette(term){
   }
   resultsBox.innerHTML = items.map(it => {
     if(it.type === 'nav'){
-      return `<div class="cmd-item" onclick="closeModal(); irParaAbaCmd('${it.id}')"><span>📁 ${esc(it.label)}</span><small>Aba</small></div>`;
+      return `<div class="cmd-item" onclick="closeModal(); irParaAbaCmd(${escJs(it.id)})"><span>📁 ${esc(it.label)}</span><small>Aba</small></div>`;
     }
     if(it.type === 'sale'){
-      return `<div class="cmd-item" onclick="closeModal(); irParaVendaCmd('${it.id}')"><span>💰 ${esc(it.label)}</span><small>${it.sub} · Venda/Cota</small></div>`;
+      return `<div class="cmd-item" onclick="closeModal(); irParaVendaCmd(${escJs(it.id)})"><span>💰 ${esc(it.label)}</span><small>${it.sub} · Venda/Cota</small></div>`;
     }
     if(it.type === 'user'){
-      return `<div class="cmd-item" onclick="closeModal(); irParaConsultorCmd('${it.id}')"><span>👔 ${esc(it.label)}</span><small>${esc(it.sub)} · Consultor</small></div>`;
+      return `<div class="cmd-item" onclick="closeModal(); irParaConsultorCmd(${escJs(it.id)})"><span>👔 ${esc(it.label)}</span><small>${esc(it.sub)} · Consultor</small></div>`;
     }
-    return `<div class="cmd-item" onclick="closeModal(); irParaLeadCmd('${it.id}')"><span>👤 ${esc(it.label)}</span><small>${esc(it.sub)} · Lead</small></div>`;
+    return `<div class="cmd-item" onclick="closeModal(); irParaLeadCmd(${escJs(it.id)})"><span>👤 ${esc(it.label)}</span><small>${esc(it.sub)} · Lead</small></div>`;
   }).join('');
 }
 function irParaAbaCmd(id){
@@ -4075,8 +4075,17 @@ function nuvemAplicar(final){
   try { renderAll(); if (typeof updateUserInterface === 'function' && currentUser) updateUserInterface(); } catch (e) {}
 }
 // ---- juntar duas fotos a partir da última foto combinada (base) ----
+// Primeira junção deste aparelho: um usuário que aqui ainda está com a senha de fábrica não vence o cadastro real da nuvem.
+function nuvemSemFabrica(lista, daNuvem){
+  if (!Array.isArray(lista) || !Array.isArray(daNuvem)) return lista;
+  return lista.map(u => {
+    const c = u && daNuvem.find(x => x && x.id === u.id);
+    return (c && c.pass && senhaConfere(u, '123456') && !senhaConfere(c, '123456')) ? c : u;
+  });
+}
 function nuvemJuntar(base, local, nuvem){
   const out = {};
+  if (!base) local = Object.assign({}, local, { usersList: nuvemSemFabrica(local.usersList, nuvem.usersList) });
   ['db', 'usersList', 'brand', 'notifications', 'infoPosts'].forEach(k => {
     const v = nuvemJuntarValor(base ? base[k] : undefined, local[k], nuvem[k], !base);
     if (v !== undefined) out[k] = v;
@@ -4922,7 +4931,7 @@ function hierAtualizarAvisos(){
     partes.push(`<div class="hier-faixa loja"><span>🏬 <b>Ver loja:</b>
       <select id="hierLojaFiltro" onchange="hierMudarLoja(this.value)" style="max-width:230px;padding:4px 8px;font-size:13px;margin-left:6px">
         <option value="all">Todas as minhas lojas (${lojasFiltro.length})</option>
-        ${lojasFiltro.map(l => `<option value="${l.id}" ${l.id === lojaAtual ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+        ${lojasFiltro.map(l => `<option value="${esc(l.id)}" ${l.id === lojaAtual ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
       </select></span>
       <small class="muted">Vale para o Semáforo, o Dashboard, o Mapa de Cotas, Consultores & Vendas e a Equipe.</small></div>`);
   }
@@ -4945,18 +4954,18 @@ function hierCartaoVenda(e, modo){
   let topo, acoes;
   if (modo === 'conferir') {
     topo = `${hierFoto(vend || { nome: e.vendedorNome }, 28)}<b>${esc(e.vendedorNome)}</b> <span class="tc-tag">${esc(vend ? hierCargoNaLoja(vend, hierLojaDaEnviada(e)) : '')}</span> <small class="muted">enviou em ${enviada}</small>`;
-    acoes = `<button class="btn green" onclick="hierAceitar('${e.id}')">${e.conflito ? 'Aceitar mesmo assim' : 'Aceitar'}</button>
-             <button class="btn" onclick="hierAbrirRecusa('${e.id}')">Recusar</button>`;
+    acoes = `<button class="btn green" onclick="hierAceitar(${escJs(e.id)})">${e.conflito ? 'Aceitar mesmo assim' : 'Aceitar'}</button>
+             <button class="btn" onclick="hierAbrirRecusa(${escJs(e.id)})">Recusar</button>`;
   } else if (e.status === 'recusada') {
     topo = `<span class="badge b-red">❌ Recusada${quemDecidiu ? ' por ' + esc(quemDecidiu) : ''}</span>`;
-    acoes = `<button class="btn primary" onclick="hierAbrirCorrecao('${e.id}')">Corrigir e reenviar</button>
-             <button class="btn" onclick="hierExcluirEnviada('${e.id}')">Excluir</button>`;
+    acoes = `<button class="btn primary" onclick="hierAbrirCorrecao(${escJs(e.id)})">Corrigir e reenviar</button>
+             <button class="btn" onclick="hierExcluirEnviada(${escJs(e.id)})">Excluir</button>`;
   } else {
     topo = `<span class="badge b-yellow">⏳ Aguardando aceite de ${esc(hierNomesLideresDaEnviada(e))}</span> <small class="muted">enviada em ${enviada}</small>`;
-    acoes = `<button class="btn" onclick="hierAbrirCorrecao('${e.id}')">Corrigir</button>
-             <button class="btn" onclick="hierExcluirEnviada('${e.id}')">Cancelar envio</button>`;
+    acoes = `<button class="btn" onclick="hierAbrirCorrecao(${escJs(e.id)})">Corrigir</button>
+             <button class="btn" onclick="hierExcluirEnviada(${escJs(e.id)})">Cancelar envio</button>`;
   }
-  return `<div class="hier-card ${e.status}">
+  return `<div class="hier-card ${esc(e.status)}">
       <div>${topo}</div>
       <div class="hier-linha"><b>${esc(s.lead || 'Cliente')}</b> · ${esc(s.segmento || 'Imóvel')} · Grupo ${esc(s.grupo || '-')} / Cota ${esc(s.cota || '-')}</div>
       <div class="hier-linha"><b style="color:var(--green)">${hierMoeda(s.valor)}</b> · venda em ${data}${hierLojaNome(hierLojaDaEnviada(e)) ? ' · ' + esc(hierLojaNome(hierLojaDaEnviada(e))) : ''}${s.cancelada ? ' · <b>cancelada</b>' : ''}</div>
@@ -5017,7 +5026,7 @@ function hierAbrirRecusa(envId){
       <textarea id="hierMotivo" style="min-height:80px" placeholder="Ex: o número da cota está errado; confira no contrato."></textarea></div>
     <div class="row" style="justify-content:flex-end;gap:8px">
       <button class="btn" onclick="abrirAceiteVendas()">Voltar</button>
-      <button class="btn danger" onclick="hierRecusar('${e.id}')">Confirmar recusa</button>
+      <button class="btn danger" onclick="hierRecusar(${escJs(e.id)})">Confirmar recusa</button>
     </div>`);
 }
 function hierRecusar(envId){
@@ -5048,7 +5057,7 @@ function hierAbrirCorrecao(envId){
     <div class="field"><label>Data da venda</label><input type="date" id="hcData" value="${String(s.date || '').slice(0, 10)}"></div>
     <div class="row" style="justify-content:flex-end;gap:8px">
       <button class="btn" onclick="abrirAceiteVendas()">Voltar</button>
-      <button class="btn primary" onclick="hierSalvarCorrecao('${e.id}')">${e.status === 'recusada' ? 'Reenviar para aceite' : 'Salvar'}</button>
+      <button class="btn primary" onclick="hierSalvarCorrecao(${escJs(e.id)})">${e.status === 'recusada' ? 'Reenviar para aceite' : 'Salvar'}</button>
     </div>`);
 }
 function hierSalvarCorrecao(envId){
@@ -5094,7 +5103,7 @@ function hierPerguntarLojaDaVenda(saleId){
     <p style="font-size:14px;margin:10px 0"><b>${esc(vend.nome)}</b> atua em mais de uma loja. ${esc(s.lead || 'Cliente')} · ${hierMoeda(s.valor)}</p>
     <p class="muted" style="font-size:13px;margin:0 0 12px">A loja define para qual equipe a venda conta${HIER_ACEITE ? ' e qual líder dá o aceite' : ''}.</p>
     <div class="row" style="gap:8px;flex-wrap:wrap">
-      ${lojas.map(l => `<button class="btn ${l === atual ? 'primary' : ''}" onclick="hierDefinirLojaDaVenda('${s.id}','${l}')">${esc(hierLojaNome(l))}</button>`).join('')}
+      ${lojas.map(l => `<button class="btn ${l === atual ? 'primary' : ''}" onclick="hierDefinirLojaDaVenda(${escJs(s.id)},${escJs(l)})">${esc(hierLojaNome(l))}</button>`).join('')}
     </div>`);
 }
 // ===== PASSAR VENDAS PARA UMA LOJA =====
@@ -5223,7 +5232,7 @@ function hierReativarUsuario(userId){
 function hierFoto(u, tam){
   tam = tam || 20;
   const foto = (u && typeof avatarSrc === 'function') ? avatarSrc(u) : '';
-  return `<span class="tc-avatar" style="width:${tam}px;height:${tam}px;font-size:${Math.max(9, Math.round(tam * 0.45))}px">${foto ? `<img src="${foto}" alt="">` : esc(((u && u.nome) || '?').charAt(0).toUpperCase())}</span>`;
+  return `<span class="tc-avatar" style="width:${tam}px;height:${tam}px;font-size:${Math.max(9, Math.round(tam * 0.45))}px">${foto ? `<img src="${srcSeguro(foto)}" alt="">` : esc(((u && u.nome) || '?').charAt(0).toUpperCase())}</span>`;
 }
 function hierFotoPorNome(nome, tam){ return hierFoto(hierUsuarioPorNome(nome) || { nome }, tam); }
 // Foto leve: recorta em quadrado, reduz para 96 px e baixa a qualidade até caber em ~5 KB.
@@ -5425,7 +5434,7 @@ function hierResumoVinculos(u){
   const porCargo = new Map();
   vs.forEach(v => porCargo.set(v.cargo || 'Sem cargo', (porCargo.get(v.cargo || 'Sem cargo') || 0) + 1));
   return [...porCargo].map(([c, n]) => `${esc(c)} em ${n} loja${n > 1 ? 's' : ''}`).join(' · ') +
-    ` <button class="tc-btn" style="margin-left:6px" onclick="hierVerVinculos('${u.id}')">ver lojas</button>`;
+    ` <button class="tc-btn" style="margin-left:6px" onclick="hierVerVinculos(${escJs(u.id)})">ver lojas</button>`;
 }
 function hierVerVinculos(userId){
   const u = hierUsuario(userId);
@@ -5457,7 +5466,7 @@ function hierPreencherTransferencia(sel){
 // ---------- LOJAS: cadastro (só quem está no topo) ----------
 function hierOpcoesLoja(atual){
   return '<option value="">Sem loja definida</option>' + hierLojas().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'))
-    .map(l => `<option value="${l.id}" ${l.id === atual ? 'selected' : ''}>${esc(l.nome)}</option>`).join('');
+    .map(l => `<option value="${esc(l.id)}" ${l.id === atual ? 'selected' : ''}>${esc(l.nome)}</option>`).join('');
 }
 function hierTextoVinculos(u){
   return hierVinculos(u).map(v => {
@@ -5481,7 +5490,7 @@ function hierRenderLojas(){
       <div style="${lojasAbertas ? '' : 'display:none'}">
       <div class="hier-lojas-lista">
         ${hierLojas().slice().sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR')).map(l => `<span class="hier-loja-chip"><b>${esc(l.nome)}</b> <span class="tc-sub">${qtd(l.id)} pessoa(s)</span>
-          <a onclick="hierAbrirLoja('${l.id}')">renomear</a><a onclick="hierExcluirLoja('${l.id}')">excluir</a></span>`).join('') || '<span class="tc-sub">Nenhuma loja cadastrada ainda.</span>'}
+          <a onclick="hierAbrirLoja(${escJs(l.id)})">renomear</a><a onclick="hierExcluirLoja(${escJs(l.id)})">excluir</a></span>`).join('') || '<span class="tc-sub">Nenhuma loja cadastrada ainda.</span>'}
       </div>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
         <button class="tc-btn forte" onclick="hierAbrirLoja()">+ Nova loja</button>
@@ -5494,7 +5503,7 @@ function hierRenderLojas(){
     // Dono de Loja: pode renomear a(s) loja(s) dele
     const minhas = hierLojas().filter(l => hierSouDonoDaLoja(l.id)).sort((a, b) => (a.nome || '').localeCompare(b.nome || '', 'pt-BR'));
     if (minhas.length) html += `<div class="hier-lojas"><div class="hier-lojas-titulo"><b>${minhas.length > 1 ? 'Suas lojas' : 'Sua loja'}</b></div>
-      <div class="hier-lojas-lista">${minhas.map(l => `<span class="hier-loja-chip"><b>${esc(l.nome)}</b> <a onclick="hierAbrirLoja('${l.id}')">renomear</a></span>`).join('')}</div></div>`;
+      <div class="hier-lojas-lista">${minhas.map(l => `<span class="hier-loja-chip"><b>${esc(l.nome)}</b> <a onclick="hierAbrirLoja(${escJs(l.id)})">renomear</a></span>`).join('')}</div></div>`;
   }
   el.innerHTML = html;
 }
@@ -5503,8 +5512,8 @@ function hierAbrirLoja(id){
   const l = id ? hierLojas().find(x => x.id === id) : null;
   openModal(`
     <div class="between"><h2 style="margin:0">${l ? 'Renomear loja' : 'Nova loja'}</h2><button class="btn" onclick="closeModal()">✕</button></div>
-    <div class="field" style="margin-top:12px"><label>Nome da loja</label><input id="hierLojaNomeInput" value="${esc(l ? l.nome : '')}" placeholder="Ex: Loja Ourinhos" onkeydown="if(event.key==='Enter') hierSalvarLoja('${l ? l.id : ''}')"></div>
-    <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="hierSalvarLoja('${l ? l.id : ''}')">Salvar</button></div>`);
+    <div class="field" style="margin-top:12px"><label>Nome da loja</label><input id="hierLojaNomeInput" value="${esc(l ? l.nome : '')}" placeholder="Ex: Loja Ourinhos" onkeydown="if(event.key==='Enter') hierSalvarLoja(${escJs(l ? l.id : '')})"></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="hierSalvarLoja(${escJs(l ? l.id : '')})">Salvar</button></div>`);
   setTimeout(() => document.getElementById('hierLojaNomeInput')?.focus(), 50);
 }
 function hierSalvarLoja(id){
@@ -5560,15 +5569,15 @@ function hierRenderVinculos(userId){
     const lideres = hierLideresPossiveis(u, v.loja, v.cargo);
     const listaCargos = cargos.includes(v.cargo) ? cargos : [v.cargo].concat(cargos);
     return `<div class="hier-vinc">
-      <select class="hmVincLoja" title="Loja" onchange="hierVincMudar('${u.id}', ${i}, 'loja', this.value)">${hierOpcoesLoja(v.loja)}</select>
-      <select class="hmVincCargo" title="Cargo nesta loja" onchange="hierVincMudar('${u.id}', ${i}, 'cargo', this.value)">
+      <select class="hmVincLoja" title="Loja" onchange="hierVincMudar(${escJs(u.id)}, ${i}, 'loja', this.value)">${hierOpcoesLoja(v.loja)}</select>
+      <select class="hmVincCargo" title="Cargo nesta loja" onchange="hierVincMudar(${escJs(u.id)}, ${i}, 'cargo', this.value)">
         ${listaCargos.map(c => `<option value="${esc(c)}" ${c === v.cargo ? 'selected' : ''}>${esc(c)}</option>`).join('')}
       </select>
       <span class="tc-sub">líder:</span>
-      <select class="hmVincLider" title="Líder nesta loja" onchange="hierVincMudar('${u.id}', ${i}, 'liderId', this.value)">
-        ${lideres.map(o => `<option value="${o.id}" ${o.id === v.liderId ? 'selected' : ''}>${esc(o.nome)} (${esc(hierCargoNaLoja(o, v.loja))})</option>`).join('') || '<option value="">Ninguém com cargo acima nesta loja</option>'}
+      <select class="hmVincLider" title="Líder nesta loja" onchange="hierVincMudar(${escJs(u.id)}, ${i}, 'liderId', this.value)">
+        ${lideres.map(o => `<option value="${esc(o.id)}" ${o.id === v.liderId ? 'selected' : ''}>${esc(o.nome)} (${esc(hierCargoNaLoja(o, v.loja))})</option>`).join('') || '<option value="">Ninguém com cargo acima nesta loja</option>'}
       </select>
-      ${i === 0 ? '<span class="tc-tag" title="Loja, cargo e líder principais">principal</span>' : `<button class="tc-btn perigo" onclick="window.__hmVinc.splice(${i},1); hierRenderVinculos('${u.id}')">remover</button>`}
+      ${i === 0 ? '<span class="tc-tag" title="Loja, cargo e líder principais">principal</span>' : `<button class="tc-btn perigo" onclick="window.__hmVinc.splice(${i},1); hierRenderVinculos(${escJs(u.id)})">remover</button>`}
     </div>`;
   }).join('') || '<span class="tc-sub">Nenhuma loja, cargo ou líder definido.</span>';
 }
@@ -5595,8 +5604,8 @@ function hierEditarMembro(userId){
       <span id="hmFotoPrev">${hierFoto(u, 56)}</span>
       <div>
         <button class="tc-btn" onclick="document.getElementById('hmFotoInput').click()">Carregar foto</button>
-        <button class="tc-btn perigo" onclick="hierRemoverFotoMembro('${u.id}')">Remover</button>
-        <input type="file" id="hmFotoInput" accept="image/*" style="display:none" onchange="hierTrocarFotoMembro('${u.id}', this)">
+        <button class="tc-btn perigo" onclick="hierRemoverFotoMembro(${escJs(u.id)})">Remover</button>
+        <input type="file" id="hmFotoInput" accept="image/*" style="display:none" onchange="hierTrocarFotoMembro(${escJs(u.id)}, this)">
         <div class="tc-sub" style="margin-top:4px">A foto é reduzida sozinha (quadrada, bem leve). A própria pessoa também pode trocar em Configurações.</div>
       </div>
     </div>
@@ -5608,9 +5617,9 @@ function hierEditarMembro(userId){
     <div class="field"><label>Lojas, cargos e líderes</label>
       <div id="hmVinculos"></div>
       <small class="muted" style="display:block;margin-top:4px"><b>Consultor em prévia</b>: as vendas saem na matrícula de um autorizado acima. <b>Consultor autorizado</b> (ou cargo de liderança) = matrícula própria.</small>
-      <button class="tc-btn" style="margin-top:6px" onclick="hierAddVinculo('${u.id}')">+ Adicionar outra loja</button>
+      <button class="tc-btn" style="margin-top:6px" onclick="hierAddVinculo(${escJs(u.id)})">+ Adicionar outra loja</button>
       <small class="muted" style="display:block;margin-top:6px">Cada linha é uma loja em que a pessoa atua, o cargo dela ali e quem lidera ela ali. Ela pode ser Sócio Integral em uma loja e Líder em treinamento em outra. O líder precisa ter, naquela loja, cargo acima do dela. Cada líder enxerga só as vendas da loja em que é líder dela.</small></div>
-    <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="hierSalvarMembro('${u.id}')">Salvar</button></div>`);
+    <div class="row" style="justify-content:flex-end"><button class="btn primary" onclick="hierSalvarMembro(${escJs(u.id)})">Salvar</button></div>`);
   // linhas de vínculo: eu só mexo nas que apontam para mim ou para alguém da minha equipe
   const meus = new Set(equipeVisivel().map(o => o.id));
   window.__hmVinc = hierVinculos(u).map(v => ({ loja: v.loja || '', cargo: v.cargo || u.cargo || 'Consultor em prévia', liderId: v.liderId || '', fixo: !!v.liderId && !meus.has(v.liderId) }));
@@ -5694,7 +5703,7 @@ function hierLojasExtrasAtualizar(prefixo){
   const pode = hierNivel(cargo) < HIER_NIVEL_CONSULTOR && !!principal && outras.length > 0;
   campo.style.display = pode ? '' : 'none';
   const marcadas = new Set([...caixa.querySelectorAll('input:checked')].map(i => i.value));
-  caixa.innerHTML = outras.map(l => `<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" value="${l.id}" ${marcadas.has(l.id) ? 'checked' : ''} style="width:auto;margin:0"> ${esc(l.nome)}</label>`).join('');
+  caixa.innerHTML = outras.map(l => `<label style="display:inline-flex;align-items:center;gap:6px;font-weight:400;font-size:13px;margin:0;cursor:pointer"><input type="checkbox" value="${esc(l.id)}" ${marcadas.has(l.id) ? 'checked' : ''} style="width:auto;margin:0"> ${esc(l.nome)}</label>`).join('');
 }
 function hierLojasExtrasLer(prefixo){
   const campo = document.getElementById(prefixo + 'ExtrasCampo'); if (!campo || campo.style.display === 'none') return [];
@@ -5762,7 +5771,7 @@ function hierSeloMatricula(s){
   if (!MODO_HIERARQUIA || !currentUser) return '';
   const vid = hierVendedorId(s), mid = hierMatriculaId(s);
   if (!mid || mid === vid) return '';
-  const troca = `style="cursor:pointer" title="Trocar a matrícula desta venda" onclick="hierPerguntarMatricula('${s.id}')"`;
+  const troca = `style="cursor:pointer" title="Trocar a matrícula desta venda" onclick="hierPerguntarMatricula(${escJs(s.id)})"`;
   if (vid === currentUser.id) return ` <span class="badge b-blue" ${troca}>Matrícula de ${esc(hierMatriculaNome(s))}${s.matPend ? ' · confirmar' : ''}</span>`;
   if (mid === currentUser.id) return ` <span class="badge b-gold" ${troca}>Na sua matrícula · vendida por ${esc(s.responsavel || '')}</span>`;
   return '';
@@ -5778,7 +5787,7 @@ function hierPerguntarMatricula(saleId){
     <p style="font-size:14px;margin:10px 0"><b>${esc(s.lead || 'Cliente')}</b> · ${hierMoeda(s.valor)} · vendida por <b>${esc(vend.nome)}</b>${hierAutorizado(vend) ? '' : ' (em prévia)'}</p>
     <p class="muted" style="font-size:13px;margin:0 0 12px">Os recebimentos desta venda aparecem na aba Comissões de quem vendeu e do dono da matrícula. Quem está acima vê só data, cliente, grupo, cota e valor.</p>
     <div style="display:flex;flex-direction:column;gap:8px">
-      ${ops.map(id => { const u = hierUsuario(id); return `<button class="btn ${id === atual ? 'primary' : ''}" style="text-align:left" onclick="hierDefinirMatricula('${s.id}','${id}')">${esc(u.nome)} <small style="opacity:.8">· ${esc(hierCargoNaLoja(u, hierLojaDaVenda(s)) || u.cargo || '')}${u.matricula ? ' · matrícula ' + esc(u.matricula) : ''}${id === vend.id ? ' · matrícula própria' : ''}</small></button>`; }).join('')}
+      ${ops.map(id => { const u = hierUsuario(id); return `<button class="btn ${id === atual ? 'primary' : ''}" style="text-align:left" onclick="hierDefinirMatricula(${escJs(s.id)},${escJs(id)})">${esc(u.nome)} <small style="opacity:.8">· ${esc(hierCargoNaLoja(u, hierLojaDaVenda(s)) || u.cargo || '')}${u.matricula ? ' · matrícula ' + esc(u.matricula) : ''}${id === vend.id ? ' · matrícula própria' : ''}</small></button>`; }).join('')}
     </div>`);
 }
 function hierDefinirMatricula(saleId, userId){
@@ -5834,11 +5843,11 @@ function hierMontarLoginTeste(){
   box.innerHTML = `<div class="hier-teste"><b>Modo de teste</b> — entrar direto como:
     ${lojas.length > 1 ? `<select id="hierTesteLoja" onchange="hierMontarLoginTeste()">
       <option value="">Todas as lojas (${(usersList || []).length} pessoas)</option>
-      ${lojas.map(l => `<option value="${l.id}" ${l.id === lojaSel ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
+      ${lojas.map(l => `<option value="${esc(l.id)}" ${l.id === lojaSel ? 'selected' : ''}>${esc(l.nome)}</option>`).join('')}
     </select>` : ''}
     <select id="hierTesteSel" onchange="hierEntrarComo(this.value)">
       <option value="">Escolha uma pessoa...</option>
-      ${ordenados.map(u => `<option value="${u.id}">${esc(lojaSel ? hierCargoNaLoja(u, lojaSel) : hierCargosTexto(u))} — ${esc(u.nome)}</option>`).join('')}
+      ${ordenados.map(u => `<option value="${esc(u.id)}">${esc(lojaSel ? hierCargoNaLoja(u, lojaSel) : hierCargosTexto(u))} — ${esc(u.nome)}</option>`).join('')}
     </select></div>`;
 }
 function hierEntrarComo(userId){
@@ -5919,13 +5928,13 @@ async function eloAbrirRecuperacaoNuvem(){
   openModal(`
     <div class="between"><h2>🔑 Criar nova senha</h2><button class="btn" onclick="closeModal()">✕</button></div>
     <p style="font-size:13px;color:#475569;margin:10px 0 14px">Seu e-mail foi confirmado. Crie a nova senha da <b>nuvem</b>. Se também esqueceu a senha de <b>entrada no CRM</b>, redefina ela aqui.</p>
-    <div class="field"><label>Nova senha da nuvem</label><input type="password" id="eloRecNuvem1" placeholder="mínimo 6 caracteres"></div>
+    <div class="field"><label>Nova senha da nuvem</label><input type="password" id="eloRecNuvem1" placeholder="mínimo 8 caracteres"></div>
     <div class="field"><label>Confirmar nova senha da nuvem</label><input type="password" id="eloRecNuvem2"></div>
     <div style="margin:14px 0;padding:12px;background:#FFF6F7;border-radius:10px;border:1px solid #F3D3D8">
       <div class="field"><label>Também redefinir a senha do CRM de (opcional)</label>
-        <select id="eloRecUsuario"><option value="">Não, só a da nuvem</option>${gestores.map(u => `<option value="${u.id}">${esc(u.nome)} (${esc(u.email)})</option>`).join('')}</select>
+        <select id="eloRecUsuario"><option value="">Não, só a da nuvem</option>${gestores.map(u => `<option value="${esc(u.id)}">${esc(u.nome)} (${esc(u.email)})</option>`).join('')}</select>
       </div>
-      <div class="field"><label>Nova senha do CRM</label><input type="password" id="eloRecCrm" placeholder="mínimo 4 caracteres"></div>
+      <div class="field"><label>Nova senha do CRM</label><input type="password" id="eloRecCrm" placeholder="mínimo 8 caracteres"></div>
     </div>
     <div id="eloRecErro" style="display:none;color:#B91C1C;font-size:12.5px;font-weight:700;margin-bottom:8px"></div>
     <button class="btn primary" style="width:100%;justify-content:center" onclick="eloSalvarRecuperacaoNuvem()">Salvar</button>
@@ -5938,9 +5947,9 @@ window.eloSalvarRecuperacaoNuvem = async function(){
   const n2 = document.getElementById('eloRecNuvem2')?.value || '';
   const uid = document.getElementById('eloRecUsuario')?.value || '';
   const crm = (document.getElementById('eloRecCrm')?.value || '').trim();
-  if (n1.length < 6) return erro('A senha da nuvem precisa de pelo menos 6 caracteres.');
+  if (n1.length < 8) return erro('A senha da nuvem precisa de pelo menos 8 caracteres.');
   if (n1 !== n2) return erro('As senhas da nuvem não coincidem.');
-  if (uid && crm.length < 4) return erro('A nova senha do CRM precisa de pelo menos 4 caracteres.');
+  if (uid && crm.length < 8) return erro('A nova senha do CRM precisa de pelo menos 8 caracteres.');
   const { error } = await supabaseClient.auth.updateUser({ password: n1 });
   if (error) return erro('Não foi possível salvar: ' + error.message);
   if (uid) {
@@ -5972,6 +5981,11 @@ function senhaGerar(senha){
   (window.crypto && crypto.getRandomValues) ? crypto.getRandomValues(n) : n.forEach((_, i) => n[i] = Math.floor(Math.random() * 256));
   const tempero = Array.from(n).map(b => (b < 16 ? '0' : '') + b.toString(16)).join('');
   return 's1$' + tempero + '$' + eloSha256(senhaBytes('elo-senha|' + tempero + '|' + senha));
+}
+// Senha provisória sorteada, sem letras que se confundem (0/O, 1/l)
+function senhaAleatoria(){
+  const abc = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', n = new Uint32Array(12);
+  crypto.getRandomValues(n); return Array.from(n, v => abc[v % abc.length]).join('');
 }
 function senhaConfere(u, digitada){
   const p = u && u.pass;
@@ -6078,7 +6092,7 @@ function eloMostrarCodigo(codigo, nome, titulo){
     <div style="font-family:monospace;font-size:26px;font-weight:800;letter-spacing:3px;text-align:center;padding:18px;border:2px dashed #C8102E;border-radius:12px;background:#FFF6F7;color:#7A1124;user-select:all" id="eloCodigoExibido">${codigo}</div>
     <div class="row" style="margin-top:14px;gap:8px;flex-wrap:wrap">
       <button class="btn" onclick="navigator.clipboard && navigator.clipboard.writeText('${codigo}').then(()=>showToast('Código copiado!'))">📋 Copiar</button>
-      <button class="btn" onclick="eloBaixarCodigo('${codigo}', '${esc(nome).replace(/'/g, '')}')">⬇️ Baixar .txt</button>
+      <button class="btn" onclick="eloBaixarCodigo('${codigo}', ${escJs(String(nome || '').replace(/'/g, ''))})">⬇️ Baixar .txt</button>
       <button class="btn primary" style="margin-left:auto" onclick="closeModal()">Já guardei</button>
     </div>
   `);
@@ -6136,7 +6150,7 @@ function openForgotPasswordModal(){
     </div>
     <div class="field"><label>Usuário ou e-mail</label><input type="text" id="forgotInputUser" placeholder="seu usuário ou e-mail" value="${esc((document.getElementById('authEmail')||{}).value || '')}"></div>
     <div class="field"><label>Código de recuperação</label><input type="text" id="forgotInputCodigo" placeholder="ABCD-EFGH-JKLM" autocomplete="off" style="text-transform:uppercase;letter-spacing:1px"></div>
-    <div class="field"><label>Nova senha</label><input type="password" id="forgotNewPass" placeholder="mínimo 4 caracteres"></div>
+    <div class="field"><label>Nova senha</label><input type="password" id="forgotNewPass" placeholder="mínimo 8 caracteres"></div>
     <div class="field"><label>Confirmar nova senha</label><input type="password" id="forgotConfirmPass" placeholder="repita a nova senha"></div>
     <div id="forgotErro" style="display:none;color:#B91C1C;font-size:12.5px;font-weight:700;margin:4px 0 8px"></div>
     <button class="btn primary" style="width:100%;justify-content:center;margin-top:6px" onclick="verifyResetOtpAndSave()">🔒 Redefinir senha</button>
@@ -6157,8 +6171,8 @@ function verifyResetOtpAndSave(){
   const newP = (document.getElementById('forgotNewPass')?.value || '').trim();
   const confP = (document.getElementById('forgotConfirmPass')?.value || '').trim();
 
-  if (!user) return eloErroForgot('Usuário não encontrado neste aparelho.');
-  if (!user.recoveryHash) return eloErroForgot('Este usuário ainda não gerou código de recuperação. Peça ao líder para redefinir a senha.');
+  if (!user) return eloErroForgot('Usuário ou código de recuperação incorretos. Se você nunca gerou um código, peça ao líder para redefinir a senha.');
+  if (!user.recoveryHash) return eloErroForgot('Usuário ou código de recuperação incorretos. Se você nunca gerou um código, peça ao líder para redefinir a senha.');
 
   const b = eloBloqueio(user.id);
   if (b.ate && Date.now() < b.ate) {
@@ -6171,9 +6185,9 @@ function verifyResetOtpAndSave(){
     b.erros = (b.erros || 0) + 1;
     if (b.erros >= 5) { b.ate = Date.now() + 5 * 60 * 1000; b.erros = 0; }
     eloSalvarBloqueio(user.id, b);
-    return eloErroForgot('Código incorreto.');
+    return eloErroForgot('Usuário ou código de recuperação incorretos. Se você nunca gerou um código, peça ao líder para redefinir a senha.');
   }
-  if (!newP || newP.length < 4) return eloErroForgot('A nova senha deve ter pelo menos 4 caracteres.');
+  if (!newP || newP.length < 8) return eloErroForgot('A nova senha deve ter pelo menos 8 caracteres.');
   if (newP !== confP) return eloErroForgot('As senhas não coincidem.');
 
   eloSalvarBloqueio(user.id, { erros: 0, ate: 0 });
@@ -6189,7 +6203,7 @@ window.eloGestorRedefinirSenha = function(userId){
   const u = usersList.find(x => x.id === userId);
   if (!u) return;
   const nova = (document.getElementById('permNovaSenha')?.value || '').trim();
-  if (nova.length < 4) return alert('A senha provisória deve ter pelo menos 4 caracteres.');
+  if (nova.length < 8) return alert('A senha provisória deve ter pelo menos 8 caracteres.');
   if (!confirm(`Redefinir a senha de ${u.nome}? Passe a senha provisória pessoalmente para ele(a).`)) return;
   u.pass = nova;
   if (currentUser.id === u.id) { currentUser.pass = nova; localStorage.setItem(`crm_active_user_${EQUIPE_ID}`, JSON.stringify(currentUser)); }
@@ -6550,8 +6564,8 @@ function updateUserInterface(){
   
   const fotoAtualUsuario = avatarSrc(currentUser);
   if(fotoAtualUsuario){
-    if(avatarEl) avatarEl.innerHTML = `<img src="${fotoAtualUsuario}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
-    if(cfgAvatarEl) cfgAvatarEl.innerHTML = `<img src="${fotoAtualUsuario}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+    if(avatarEl) avatarEl.innerHTML = `<img src="${srcSeguro(fotoAtualUsuario)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
+    if(cfgAvatarEl) cfgAvatarEl.innerHTML = `<img src="${srcSeguro(fotoAtualUsuario)}" style="width:100%;height:100%;border-radius:50%;object-fit:cover">`;
   } else {
     const initial = name.charAt(0).toUpperCase();
     if(avatarEl) avatarEl.textContent = initial;
@@ -6601,17 +6615,14 @@ function handleAuth(){
   }
 
   if (!found) {
-    return alert('Acesso negado: Usuário não cadastrado.');
+    return alert('Usuário ou senha incorretos.');
   }
 
-  // ATENÇÃO: antes havia uma "senha mestra" (123456 / wc123) que funcionava para
-  // QUALQUER usuário, mesmo depois de trocar a senha. Isso anulava a proteção de
-  // senha individual por comprador — foi removido de propósito. Agora só a senha
-  // realmente configurada para aquele usuário (found.pass) é aceita.
+  // Só a senha configurada para aquele usuário (found.pass) é aceita.
   const isUserPass = senhaConfere(found, pass);
 
   if (!isUserPass) {
-    return alert('Senha incorreta.');
+    return alert('Usuário ou senha incorretos.');
   }
   if (MODO_HIERARQUIA && found.ativo === false) {
     return alert('Este usuário foi desativado. Fale com o seu líder.');
@@ -6630,7 +6641,15 @@ function handleAuth(){
   }
 }
 
+// Ao sair, encerra também a nuvem neste aparelho (sem internet, apaga só a sessão guardada aqui)
+function sairDaNuvem(){
+  if (!supabaseClient) return;
+  const limpar = () => { try { Object.keys(localStorage).forEach(k => { if (k.indexOf('sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token') === 0) localStorage.removeItem(k); }); } catch (e) {} };
+  try { supabaseClient.auth.signOut({ scope: 'local' }).then(limpar, limpar); } catch (e) { limpar(); }
+}
 function logout(){
+  localStorage.removeItem(KEY_GOOGLE_TOKEN); googleAccessToken = null;
+  sairDaNuvem();
   localStorage.removeItem(`crm_active_user_${EQUIPE_ID}`);
   localStorage.removeItem(`crm_login_timestamp_${EQUIPE_ID}`);
   currentUser = null;
@@ -6776,6 +6795,15 @@ document.addEventListener('keydown', function(e){
 });
 
 function esc(s=''){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+// esc() não basta dentro de onclick="f('...')": use f(${escJs(x)}), SEM aspas simples em volta.
+function escJs(s){ return esc(JSON.stringify(String(s))); }
+// Links só http(s); imagens e arquivos só de fontes conhecidas. O resto vira vazio.
+function urlSegura(u){ return esc(linkHttp(u)); }
+// arquivo para baixar: qualquer tipo de arquivo guardado, nunca "javascript:"
+function hrefArquivo(u){ u = String(u || ''); return /^(data:|blob:|https?:)/i.test(u) ? esc(u) : ''; }
+// link digitado: devolve o texto do link só se for http(s) (sem "https://" na frente, completa)
+function linkHttp(u){ u = String(u || '').trim(); if (u && !/^[a-z][a-z0-9+-]*:/i.test(u)) u = 'https://' + u.replace(/^\/+/, ''); return /^https?:\/\//i.test(u) ? u : ''; }
+function srcSeguro(u){ u = String(u || ''); return /^(data:(image|video|audio)\/[\w.+-]+[;,]|data:application\/(pdf|octet-stream)[;,]|blob:|https?:)/i.test(u) ? esc(u) : ''; }
 
 // === ÍCONES SVG (substituem os emojis do "chrome" fixo do app — menu lateral,
 // menu mobile e botões do topo — por um conjunto consistente, que não muda de
@@ -7068,16 +7096,16 @@ function renderGlobalSearchResults(){
   let html = '';
   if(leadsMatch.length){
     html += '<div class="gs-group-label">👤 Leads & Carteira</div>';
-    html += leadsMatch.map(l => `<div class="gs-item" onclick="globalSearchGoTo('lead','${l.id}')"><b>${esc(l.nome)}</b><span>${esc(l.tel||'sem telefone')} · ${esc(l.stage||'-')}${l.responsavel?' · '+esc(l.responsavel):''}</span></div>`).join('');
+    html += leadsMatch.map(l => `<div class="gs-item" onclick="globalSearchGoTo('lead',${escJs(l.id)})"><b>${esc(l.nome)}</b><span>${esc(l.tel||'sem telefone')} · ${esc(l.stage||'-')}${l.responsavel?' · '+esc(l.responsavel):''}</span></div>`).join('');
     if (leadsTodos.length > leadsMatch.length) html += `<div class="gs-item" style="text-align:center;font-weight:800;color:var(--red)" onclick="verTodosLeadsBusca()">Ver todos os ${leadsTodos.length} leads encontrados →</div>`;
   }
   if(vendasMatch.length){
     html += '<div class="gs-group-label">💰 Vendas / Cotas</div>';
-    html += vendasMatch.map(s => `<div class="gs-item" onclick="globalSearchGoTo('venda','${s.id}')"><b>${esc(s.lead||'-')}</b><span>Grupo ${esc(s.grupo||'-')} · Cota ${esc(s.cota||'-')} · ${Number(s.valor||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}${s.cancelada?' · Cancelada':''}</span></div>`).join('');
+    html += vendasMatch.map(s => `<div class="gs-item" onclick="globalSearchGoTo('venda',${escJs(s.id)})"><b>${esc(s.lead||'-')}</b><span>Grupo ${esc(s.grupo||'-')} · Cota ${esc(s.cota||'-')} · ${Number(s.valor||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}${s.cancelada?' · Cancelada':''}</span></div>`).join('');
   }
   if(agendaMatch.length){
     html += '<div class="gs-group-label">📅 Agenda</div>';
-    html += agendaMatch.map(m => `<div class="gs-item" onclick="globalSearchGoTo('agenda','${m.id}')"><b>${esc(m.lead)}</b><span>${esc(m.obj||'-')} · ${m.date ? new Date(m.date).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '-'}</span></div>`).join('');
+    html += agendaMatch.map(m => `<div class="gs-item" onclick="globalSearchGoTo('agenda',${escJs(m.id)})"><b>${esc(m.lead)}</b><span>${esc(m.obj||'-')} · ${m.date ? new Date(m.date).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}) : '-'}</span></div>`).join('');
   }
   if(leadOculto){
     html += '<div class="gs-group-label">🔒 Número já cadastrado</div>' +
@@ -7746,7 +7774,7 @@ function renderBirthdays(){
     else if(isTomorrow) statusBadge = '<span class="badge b-gold">⏰ É AMANHÃ!</span>';
 
     const nomeClicavel = item.leadId
-      ? `<b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="openLead('${item.leadId}')">${esc(item.nome)}</b>`
+      ? `<b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="openLead(${escJs(item.leadId)})">${esc(item.nome)}</b>`
       : `<b>${esc(item.nome)}</b>`;
     return `<tr>
       <td>${item.tipo === 'Equipe' ? hierFotoPorNome(item.nome, 22) : ''}${nomeClicavel}<span class="tl-sub"> · ${esc(item.tel||'-')}${item.tipo==='Cliente'?linkWhatsAppTel(item.tel):''}</span></td>
@@ -7861,7 +7889,7 @@ function renderMapaCotas(){
       else if(s.segmento === 'Veículo') cls += 'cota-veiculo';
       else if(s.segmento === 'Serviço') cls += 'cota-servico';
       else if(s.segmento === 'Bens móveis') cls += 'cota-bens';
-      cellsHtml += `<div class="${cls}" onclick="openCotaDetailModal(${num})" title="Cota ${num} - ${s.segmento} ${s.cancelada?'[CANCELADA]':(s.contemplada?'[CONTEMPLADA]':'')} - ${s.lead}">${s.cancelada?'✕ ':(s.contemplada?'⭐ ':'')}${num}</div>`;
+      cellsHtml += `<div class="${cls}" onclick="openCotaDetailModal(${num})" title="Cota ${num} - ${esc(s.segmento)} ${s.cancelada?'[CANCELADA]':(s.contemplada?'[CONTEMPLADA]':'')} - ${esc(s.lead)}">${s.cancelada?'✕ ':(s.contemplada?'⭐ ':'')}${num}</div>`;
     });
     if(!count) { container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🔢</span>Nenhuma cota vendida corresponde a esse filtro.<br><button class="btn" style="margin-top:10px" onclick="document.getElementById(\'cotaCategoryFilter\').value=\'all\';document.getElementById(\'cotaFilterConsultor\').value=\'all\';renderMapaCotas();">Limpar Filtros</button></div>'; return; }
   } else {
@@ -7881,7 +7909,7 @@ function renderMapaCotas(){
       } else {
         cls += 'cota-livre';
       }
-      cellsHtml += `<div class="${cls}" id="cota_node_${i}" onclick="openCotaDetailModal(${i})" title="Cota ${i} ${s?`(${s.segmento}${s.cancelada?' [CANCELADA]':(s.contemplada?' [CONTEMPLADA]':'')} - ${s.lead})`:'Disponível'}">${s&&s.cancelada?'✕ ':(s&&s.contemplada?'⭐ ':'')}${i}</div>`;
+      cellsHtml += `<div class="${cls}" id="cota_node_${i}" onclick="openCotaDetailModal(${i})" title="Cota ${i} ${s?`(${esc(s.segmento)}${s.cancelada?' [CANCELADA]':(s.contemplada?' [CONTEMPLADA]':'')} - ${esc(s.lead)})`:'Disponível'}">${s&&s.cancelada?'✕ ':(s&&s.contemplada?'⭐ ':'')}${i}</div>`;
     }
     if(!count) { container.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><span class="emoji">🔢</span>Nenhuma cota nesta faixa corresponde a esse filtro.<br><button class="btn" style="margin-top:10px" onclick="document.getElementById(\'cotaCategoryFilter\').value=\'all\';document.getElementById(\'cotaFilterConsultor\').value=\'all\';renderMapaCotas();">Limpar Filtros</button></div>'; return; }
   }
@@ -7911,11 +7939,11 @@ function openCotaDetailModal(cotaNum){
     openModal(`
       <div class="between"><h2>Cota Nº ${cotaNum} (${s.cancelada?'Cancelada':'Vendida'})</h2><button class="btn" onclick="closeModal()">✕</button></div>
       <div style="margin:16px 0;padding:14px;background:#f8fafc;border-radius:10px;border:1px solid var(--line)">
-        <p><b>Cliente:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead('${s.leadId||''}')">${esc(s.lead)}</span></p>
-        <p><b>Vendedor:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor('${esc(s.responsavel)}')">${esc(s.responsavel)}</span></p>
-        <p><b>Segmento:</b> <span class="badge ${s.segmento==='Imóvel'?'b-red':s.segmento==='Veículo'?'b-blue':s.segmento==='Bens móveis'?'b-orange':'b-green'}">${s.segmento}</span></p>
-        <p><b>Modalidade:</b> ${s.modalidadeParcela||'100%'}</p>
-        <p><b>Grupo / Cota:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">Grupo ${esc(s.grupo)} | Cota ${esc(s.cota)}</span></p>
+        <p><b>Cliente:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead(${escJs(s.leadId||'')})">${esc(s.lead)}</span></p>
+        <p><b>Vendedor:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor(${escJs(s.responsavel || '')})">${esc(s.responsavel)}</span></p>
+        <p><b>Segmento:</b> <span class="badge ${s.segmento==='Imóvel'?'b-red':s.segmento==='Veículo'?'b-blue':s.segmento==='Bens móveis'?'b-orange':'b-green'}">${esc(s.segmento)}</span></p>
+        <p><b>Modalidade:</b> ${esc(s.modalidadeParcela||'100%')}</p>
+        <p><b>Grupo / Cota:</b> <span style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda(${escJs(s.id)})">Grupo ${esc(s.grupo)} | Cota ${esc(s.cota)}</span></p>
         <p><b>Crédito:</b> ${Number(s.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</p>
         <p><b>Data:</b> ${s.date ? new Date(s.date).toLocaleDateString('pt-BR') : '-'}</p>
         <hr style="border:0;border-top:1px solid var(--line);margin:12px 0">
@@ -7927,7 +7955,7 @@ function openCotaDetailModal(cotaNum){
           </label>
           <div class="field" id="cotaDataContempladaBox" style="margin-top:6px;margin-left:26px;display:${s.contemplada?'block':'none'}">
             <label>Data da Contemplação</label>
-            <input type="date" id="cotaDataContemplada" value="${s.dataContemplacao || new Date().toISOString().slice(0,10)}">
+            <input type="date" id="cotaDataContemplada" value="${esc(s.dataContemplacao) || new Date().toISOString().slice(0,10)}">
           </div>
         </div>
 
@@ -7939,13 +7967,13 @@ function openCotaDetailModal(cotaNum){
           <small class="muted" style="display:block;margin-top:4px">Ao marcar cancelada, suas parcelas futuras (ainda não pagas) deixam de contar na projeção de comissões ativas.</small>
           <div class="field" id="cotaDataCanceladaBox" style="margin-top:6px;margin-left:26px;display:${s.cancelada?'block':'none'}">
             <label>Data do Cancelamento</label>
-            <input type="date" id="cotaDataCancelada" value="${s.dataCancelamento || new Date().toISOString().slice(0,10)}">
+            <input type="date" id="cotaDataCancelada" value="${esc(s.dataCancelamento) || new Date().toISOString().slice(0,10)}">
             <small class="muted" style="display:block;margin-top:4px">Usada para filtrar até quando a comissão dessa cota foi recebida e para o Dashboard contar o cancelamento no período certo (Hoje/Semana/Mês/Todo Histórico).</small>
           </div>
         </div>
       </div>
       <div class="row" style="justify-content:flex-end">
-        <button class="btn primary" onclick="saveCotaStatus('${s.id}')">Salvar Status da Cota</button>
+        <button class="btn primary" onclick="saveCotaStatus(${escJs(s.id)})">Salvar Status da Cota</button>
       </div>
     `);
   } else {
@@ -8234,7 +8262,7 @@ function renderComissoes(){
           </div>
           <div class="row">
             <b style="color:#b91c1c">${Number(p.value).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</b>
-            <button class="btn" style="font-size:11px" onclick="abrirEdicaoCotaPorVenda('${p.saleId}')">Ver Cota</button>
+            <button class="btn" style="font-size:11px" onclick="abrirEdicaoCotaPorVenda(${escJs(p.saleId)})">Ver Cota</button>
           </div>
         </div>`).join('');
     } else {
@@ -8251,7 +8279,7 @@ function renderComissoes(){
     if(monthSearch){
       sorted = sorted.filter(k => k === monthSearch);
       if(sorted.length === 0){
-        flowContainer.innerHTML = `<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:12px 18px;color:#991b1b;font-size:13px">⚠️ Nenhum recebimento para a competência pesquisada (<b>${monthSearch}</b>).</div>`;
+        flowContainer.innerHTML = `<div style="background:#fee2e2;border:1px solid #fecaca;border-radius:10px;padding:12px 18px;color:#991b1b;font-size:13px">⚠️ Nenhum recebimento para a competência pesquisada (<b>${esc(monthSearch)}</b>).</div>`;
       } else {
         flowContainer.innerHTML = sorted.map(k => {
           const m = monthlyTotals[k];
@@ -8363,13 +8391,13 @@ const startCol = 1, endCol = TOTAL_PARCELAS_COMISSAO;
           <div style="display:flex;flex-direction:column;gap:3px">
             <input type="month" value="${sc.ymKey}" title="Alterar competência"
                    style="font-size:10px;padding:2px 4px;margin:0;border:${sc.isCustomDate?'1px solid var(--purple)':'1px solid #cbd5e1'};border-radius:4px;background:#fff;text-align:center;${isMatchSearch?'font-weight:bold;color:var(--purple)':''}"
-                   onchange="updateInstallmentDate('${s.id}', ${m}, this.value)">
+                   onchange="updateInstallmentDate(${escJs(s.id)}, ${m}, this.value)">
 
             <div style="display:flex;align-items:center;gap:4px">
               <input type="number" step="0.01" value="${sc.value.toFixed(2)}" title="Alterar valor"
                      style="font-size:11px;font-weight:700;padding:3px 4px;margin:0;flex:1;min-width:0;text-align:right;border:${sc.isCustomVal?'1px solid var(--purple)':'1px solid #cbd5e1'};border-radius:4px;background:#fff;color:${sc.paid?'#15803d':'#0f172a'}"
-                     onchange="updateInstallmentValue('${s.id}', ${m}, this.value)">
-              <input type="checkbox" class="excel-cell-check" title="${sc.paid?'Paga (clique para desmarcar)':(s.cancelada?'Cancelada':'Marcar como paga')}" ${sc.paid?'checked':''} onchange="toggleMonthPaid('${s.id}', ${m}, this.checked)">
+                     onchange="updateInstallmentValue(${escJs(s.id)}, ${m}, this.value)">
+              <input type="checkbox" class="excel-cell-check" title="${sc.paid?'Paga (clique para desmarcar)':(s.cancelada?'Cancelada':'Marcar como paga')}" ${sc.paid?'checked':''} onchange="toggleMonthPaid(${escJs(s.id)}, ${m}, this.checked)">
             </div>
           </div>
         </td>`;
@@ -8382,30 +8410,30 @@ const startCol = 1, endCol = TOTAL_PARCELAS_COMISSAO;
       </td>
       <td class="col-fixed" style="left:84px;text-align:center;font-weight:800;color:var(--muted)" title="Ordem da venda: 1 = a primeira que você fechou">${ordemVenda[s.id] || '-'}</td>
       <td class="col-fixed" style="left:124px">
-        <b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead('${s.leadId||''}')">${esc(s.lead)}</b>${hierSeloMatricula(s)}<br>
-        <small class="muted"><span style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">Grp ${esc(s.grupo)} | Cota ${esc(s.cota)} ${s.contemplada?'[⭐]':''}</span> ${s.responsavel!==currentUser?.nome?`<span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor('${esc(s.responsavel)}')">(${esc(s.responsavel)})</span>`:''}</small>
+        <b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead(${escJs(s.leadId||'')})">${esc(s.lead)}</b>${hierSeloMatricula(s)}<br>
+        <small class="muted"><span style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda(${escJs(s.id)})">Grp ${esc(s.grupo)} | Cota ${esc(s.cota)} ${s.contemplada?'[⭐]':''}</span> ${s.responsavel!==currentUser?.nome?`<span style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor(${escJs(s.responsavel || '')})">(${esc(s.responsavel)})</span>`:''}</small>
       </td>
       <td>
         <select style="font-size:11px;padding:3px;margin:0;min-width:100px;${usersList.some(u=>u.nome===s.responsavel)?'':'border-color:#f59e0b;color:#b45309;font-weight:700'}"
-                title="Transferir esta venda para outro usuário" onfocus="hierPreencherTransferencia(this)" onmousedown="hierPreencherTransferencia(this)" onchange="transferirVenda('${s.id}', this.value)">
+                title="Transferir esta venda para outro usuário" onfocus="hierPreencherTransferencia(this)" onmousedown="hierPreencherTransferencia(this)" onchange="transferirVenda(${escJs(s.id)}, this.value)">
           ${usersList.some(u=>u.nome===s.responsavel) ? '' : `<option value="${esc(s.responsavel)}" selected>⚠️ ${esc(s.responsavel)} (não é mais usuário)</option>`}
           ${usersList.some(u=>u.nome===s.responsavel) ? `<option value="${esc(s.responsavel)}" selected>${esc(s.responsavel)}</option>` : ''}
         </select>
       </td>
-      <td><span class="badge ${segmentoBadgeClass(s.segmento)}">${s.segmento}</span></td>
+      <td><span class="badge ${segmentoBadgeClass(s.segmento)}">${esc(s.segmento)}</span></td>
       <td>
-        <select style="font-size:11px;padding:3px;margin:0" onchange="updateSaleModalidade('${s.id}', this.value)" ${SEGMENTOS_AVISTA[s.segmento]!==undefined || s.segmento==='Veículo' ? 'disabled title="Não se aplica a este segmento"' : ''}>
+        <select style="font-size:11px;padding:3px;margin:0" onchange="updateSaleModalidade(${escJs(s.id)}, this.value)" ${SEGMENTOS_AVISTA[s.segmento]!==undefined || s.segmento==='Veículo' ? 'disabled title="Não se aplica a este segmento"' : ''}>
           <option value="50%" ${currentMod==='50%'?'selected':''}>50%</option>
           <option value="70%" ${currentMod==='70%'?'selected':''}>70%</option>
           <option value="85%" ${currentMod==='85%'?'selected':''}>85%</option>
           <option value="100%" ${currentMod==='100%'?'selected':''}>100%</option>
         </select>
       </td>
-      <td><select class="seg-sel${s.seguroPrestamista ? ' sim' : ''}" title="Vendida com seguro prestamista?" onchange="updateSaleSeguro('${s.id}', this.value === 'sim')">
+      <td><select class="seg-sel${s.seguroPrestamista ? ' sim' : ''}" title="Vendida com seguro prestamista?" onchange="updateSaleSeguro(${escJs(s.id)}, this.value === 'sim')">
           <option value="sim" ${s.seguroPrestamista ? 'selected' : ''}>🛡️ Sim</option>
           <option value="nao" ${s.seguroPrestamista ? '' : 'selected'}>Não</option>
         </select></td>
-      <td><input type="text" inputmode="decimal" style="width:96px;padding:3px;font-size:11px;font-weight:700;color:${s.cancelada?'var(--muted)':'var(--green)'};text-align:right" value="R$ ${Number(s.valor||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}" oninput="maskMoneySim(this)" onchange="updateSaleCredit('${s.id}', parseSimNumber(this.value))"></td>
+      <td><input type="text" inputmode="decimal" style="width:96px;padding:3px;font-size:11px;font-weight:700;color:${s.cancelada?'var(--muted)':'var(--green)'};text-align:right" value="R$ ${Number(s.valor||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}" oninput="maskMoneySim(this)" onchange="updateSaleCredit(${escJs(s.id)}, parseSimNumber(this.value))"></td>
       <td style="font-weight:700;color:var(--purple)">${saleTotalComis.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
       ${cellsSchedule}
     </tr>`;
@@ -8728,7 +8756,7 @@ function renderIndicesINCC(){
         const tipo = tipoIndiceDoGrupo(g.segmentos);
         const anoSugerido = new Date().getFullYear();
         const disabled = tipo === 'MISTO' ? 'disabled title="Este grupo tem cotas de INCC e INPC misturadas — separe por grupo antes de aplicar."' : '';
-        const grupoJs = JSON.stringify(g.grupo); // seguro para embutir dentro de aspas simples do onclick
+        const grupoJs = esc(JSON.stringify(g.grupo)); // seguro para embutir no onclick
         return `<tr>
           <td><b>${esc(g.grupo)}</b></td>
           <td>${g.qtd}</td>
@@ -8749,13 +8777,13 @@ function renderIndicesINCC(){
         <th>Data</th><th>Grupo</th><th>Índice</th><th>Ano</th><th>%</th><th>Cotas Afetadas</th><th>Ação</th>
       </tr>` + historico.map(idx => `
         <tr>
-          <td>${idx.dataAplicacao}</td>
+          <td>${esc(idx.dataAplicacao)}</td>
           <td><b>${esc(idx.grupo)}</b></td>
-          <td><span class="badge ${idx.tipo==='INPC'?'b-blue':'b-purple'}">${idx.tipo}</span></td>
-          <td>${idx.ano}</td>
-          <td>${idx.percentual}%</td>
+          <td><span class="badge ${idx.tipo==='INPC'?'b-blue':'b-purple'}">${esc(idx.tipo)}</span></td>
+          <td>${esc(String(idx.ano))}</td>
+          <td>${esc(String(idx.percentual))}%</td>
           <td>${idx.afetados.length}</td>
-          <td><button class="btn" style="font-size:11px;padding:5px 8px;color:#b91c1c" onclick="desfazerIndiceGrupo('${idx.id}')">↩ Desfazer</button></td>
+          <td><button class="btn" style="font-size:11px;padding:5px 8px;color:#b91c1c" onclick="desfazerIndiceGrupo(${escJs(idx.id)})">↩ Desfazer</button></td>
         </tr>`).join('') + `</table>`;
   }
 }
@@ -8958,12 +8986,12 @@ function infoMidiaHtml(post, compacto){
   }
   if (!urlArquivo) return '';
   if (compacto) {
-    if (meta.category === 'image') return `<div class="info-thumb"><img src="${urlArquivo}" alt="" loading="lazy"></div>`;
-    if (meta.category === 'video') return `<div class="info-thumb"><video src="${urlArquivo}#t=0.5" muted preload="metadata"></video><div class="info-play">▶</div></div>`;
+    if (meta.category === 'image') return `<div class="info-thumb"><img src="${srcSeguro(urlArquivo)}" alt="" loading="lazy"></div>`;
+    if (meta.category === 'video') return `<div class="info-thumb"><video src="${srcSeguro(urlArquivo)}#t=0.5" muted preload="metadata"></video><div class="info-play">▶</div></div>`;
     return `<div class="info-thumb doc"><span style="font-size:24px">${meta.icon}</span><b style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(post.fileName || 'Arquivo')}</b></div>`;
   }
-  if (meta.category === 'image') return `<div class="info-card-preview"><img src="${urlArquivo}" style="max-height:60vh;object-fit:contain;background:#f8fafc;cursor:zoom-in" onclick="openFsPreviewModal('${esc(post.title)}', '${urlArquivo}', 'image', '${esc(post.fileName)}')"></div>`;
-  if (meta.category === 'video') return `<div class="info-card-preview"><video controls src="${urlArquivo}" style="width:100%;max-height:60vh;background:#000"></video></div>`;
+  if (meta.category === 'image') return `<div class="info-card-preview"><img src="${srcSeguro(urlArquivo)}" style="max-height:60vh;object-fit:contain;background:#f8fafc;cursor:zoom-in" onclick="openFsPreviewModal(${escJs(post.title || '')}, ${escJs(urlArquivo)}, 'image', ${escJs(post.fileName || '')})"></div>`;
+  if (meta.category === 'video') return `<div class="info-card-preview"><video controls src="${srcSeguro(urlArquivo)}" style="width:100%;max-height:60vh;background:#000"></video></div>`;
   return `<div class="doc-box-preview"><div style="font-size:26px">${meta.icon}</div><div style="flex:1;overflow:hidden"><b style="font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(post.fileName || 'Arquivo')}</b></div></div>`;
 }
 
@@ -9002,8 +9030,8 @@ function renderInformacoes(){
     const temArquivo = !!(post.fileUrl || fileSrc(post));
     const temMais = (post.desc || '').length > 160 || temArquivo || post.linkUrl;
     return `
-      <div class="info-card info-card-compacto${isGestor ? ' info-gestor' : ''}${INFO_CORES[post.cor] ? ' info-cor-' + post.cor : ''}" data-id="${post.id}" onclick="abrirPublicacaoInfo('${post.id}')" title="Clique para ver a publicação completa">
-        ${isGestor ? `<button type="button" class="info-pintar" title="Colorir este quadro" aria-label="Colorir este quadro" onclick="abrirPaletaInfo(event, '${post.id}')">🎨</button><div class="info-alca" title="Arraste para mudar a ordem" onpointerdown="iniciarArrasteInfo(event)" onclick="event.stopPropagation()">⠿</div>` : ''}
+      <div class="info-card info-card-compacto${isGestor ? ' info-gestor' : ''}${INFO_CORES[post.cor] ? ' info-cor-' + post.cor : ''}" data-id="${esc(post.id)}" onclick="abrirPublicacaoInfo(${escJs(post.id)})" title="Clique para ver a publicação completa">
+        ${isGestor ? `<button type="button" class="info-pintar" title="Colorir este quadro" aria-label="Colorir este quadro" onclick="abrirPaletaInfo(event, ${escJs(post.id)})">🎨</button><div class="info-alca" title="Arraste para mudar a ordem" onpointerdown="iniciarArrasteInfo(event)" onclick="event.stopPropagation()">⠿</div>` : ''}
         <h3 class="info-titulo">${esc(post.title)}</h3>
         <small class="muted">${esc(post.date || '')}</small>
         ${post.desc ? `<p class="info-resumo">${esc(post.desc)}</p>` : ''}
@@ -9030,17 +9058,17 @@ function abrirPublicacaoInfo(id){
       <button class="btn" onclick="closeModal()">✕</button>
     </div>
     ${post.desc ? `<p style="margin:14px 0;font-size:14px;color:#334155;white-space:pre-wrap;line-height:1.55">${esc(post.desc)}</p>` : ''}
-    ${post.linkUrl ? `<div style="margin:10px 0"><a href="${post.linkUrl}" target="_blank" class="btn blue" style="font-size:12px;text-decoration:none">🔗 Acessar Link Oficial</a></div>` : ''}
+    ${urlSegura(post.linkUrl) ? `<div style="margin:10px 0"><a href="${urlSegura(post.linkUrl)}" target="_blank" rel="noopener" class="btn blue" style="font-size:12px;text-decoration:none">🔗 Acessar Link Oficial</a></div>` : ''}
     ${infoMidiaHtml(post, false)}
     <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div class="row" style="gap:8px">
         ${urlArquivo ? `
-          <button class="btn blue" style="font-size:12px" onclick="openFsPreviewModal('${esc(post.title)}', '${urlArquivo}', '${meta.category}', '${esc(post.fileName)}')">👁️ Tela Cheia</button>
-          <a href="${urlArquivo}" download="${esc(post.fileName || 'download')}" class="btn green" style="font-size:12px;text-decoration:none">⬇️ Baixar</a>` : ''}
+          <button class="btn blue" style="font-size:12px" onclick="openFsPreviewModal(${escJs(post.title || '')}, ${escJs(urlArquivo)}, '${meta.category}', ${escJs(post.fileName || '')})">👁️ Tela Cheia</button>
+          <a href="${hrefArquivo(urlArquivo)}" download="${esc(post.fileName || 'download')}" class="btn green" style="font-size:12px;text-decoration:none">⬇️ Baixar</a>` : ''}
       </div>
       ${isGestor ? `<div class="row" style="gap:8px">
-        <button class="btn" style="font-size:12px" onclick="openEditInfoModal('${post.id}')">✏️ Editar</button>
-        <button class="btn danger" style="font-size:12px" onclick="closeModal();deleteInfoPost('${post.id}')">Excluir</button>
+        <button class="btn" style="font-size:12px" onclick="openEditInfoModal(${escJs(post.id)})">✏️ Editar</button>
+        <button class="btn danger" style="font-size:12px" onclick="closeModal();deleteInfoPost(${escJs(post.id)})">Excluir</button>
       </div>` : ''}
     </div>`);
 }
@@ -9114,18 +9142,18 @@ function openFsPreviewModal(title, fileUrl, category, fileName='arquivo'){
   if(!modal || !bodyEl) return;
 
   titleEl.innerHTML = `<span>${esc(title)}</span> <small class="muted" style="color:#cbd5e1;font-size:11px">(${esc(fileName)})</small>`;
-  downloadBtn.href = fileUrl;
+  downloadBtn.href = /^(data:|blob:|https?:)/i.test(fileUrl) ? fileUrl : '#';
   downloadBtn.download = fileName;
 
-  if (category === 'image') bodyEl.innerHTML = `<img src="${fileUrl}" alt="${esc(fileName)}">`;
-  else if (category === 'video') bodyEl.innerHTML = `<video controls autoplay style="max-width:100%;max-height:100%"><source src="${fileUrl}"></video>`;
-  else if (category === 'pdf') bodyEl.innerHTML = `<iframe src="${fileUrl}"></iframe>`;
+  if (category === 'image') bodyEl.innerHTML = `<img src="${srcSeguro(fileUrl)}" alt="${esc(fileName)}">`;
+  else if (category === 'video') bodyEl.innerHTML = `<video controls autoplay style="max-width:100%;max-height:100%"><source src="${srcSeguro(fileUrl)}"></video>`;
+  else if (category === 'pdf') bodyEl.innerHTML = `<iframe src="${srcSeguro(fileUrl)}"></iframe>`;
   else {
     bodyEl.innerHTML = `
       <div style="text-align:center;color:#fff;padding:20px">
         <div style="font-size:50px;margin-bottom:12px">📄</div>
         <h3>${esc(fileName)}</h3>
-        <a href="${fileUrl}" download="${esc(fileName)}" class="btn green" style="padding:10px 18px;font-size:14px;text-decoration:none;margin-top:10px">⬇️ Baixar Arquivo Completo</a>
+        <a href="${hrefArquivo(fileUrl)}" download="${esc(fileName)}" class="btn green" style="padding:10px 18px;font-size:14px;text-decoration:none;margin-top:10px">⬇️ Baixar Arquivo Completo</a>
       </div>`;
   }
   modal.classList.add('show');
@@ -9268,7 +9296,7 @@ function openEditInfoModal(id){
       <label>📁 ${temAnexo ? 'Substituir Anexo (opcional)' : 'Anexar Arquivo'}</label>
       <input type="file" id="infoEditFileInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.key,image/*,video/*">
     </div>
-    <button class="btn primary" id="btnSaveEditInfo" onclick="saveEditInfoPost('${id}')">Salvar Alterações</button>
+    <button class="btn primary" id="btnSaveEditInfo" onclick="saveEditInfoPost(${escJs(id)})">Salvar Alterações</button>
   `);
 }
 
@@ -9382,13 +9410,13 @@ function renderUsers(){
     const foto = avatarSrc(u);
     let acoes;
     if (podeGerenciar && abaixoDeMim) {
-      acoes = `<button class="tc-btn" onclick="hierEditarMembro('${u.id}')">Editar</button><button class="tc-btn" onclick="openPermissionsModal('${u.id}')">Meta e senha</button>` +
-        (hierDonoVeTudo() ? `<button class="tc-btn" title="Gera um arquivo só com os leads, as vendas e a agenda dessa pessoa" onclick="abrirExportarDados('${u.id}','individual')">Exportar</button>` + (subordinates.length ? `<button class="tc-btn" title="Gera um arquivo com essa pessoa e toda a equipe abaixo dela" onclick="abrirExportarDados('${u.id}','equipe')">Exportar equipe</button>` : '') : '') +
-        (inativo ? `<button class="tc-btn" onclick="hierReativarUsuario('${u.id}')">Reativar</button>` : `<button class="tc-btn perigo" onclick="hierDesativarUsuario('${u.id}')">Desativar</button>`);
+      acoes = `<button class="tc-btn" onclick="hierEditarMembro(${escJs(u.id)})">Editar</button><button class="tc-btn" onclick="openPermissionsModal(${escJs(u.id)})">Meta e senha</button>` +
+        (hierDonoVeTudo() ? `<button class="tc-btn" title="Gera um arquivo só com os leads, as vendas e a agenda dessa pessoa" onclick="abrirExportarDados(${escJs(u.id)},'individual')">Exportar</button>` + (subordinates.length ? `<button class="tc-btn" title="Gera um arquivo com essa pessoa e toda a equipe abaixo dela" onclick="abrirExportarDados(${escJs(u.id)},'equipe')">Exportar equipe</button>` : '') : '') +
+        (inativo ? `<button class="tc-btn" onclick="hierReativarUsuario(${escJs(u.id)})">Reativar</button>` : `<button class="tc-btn perigo" onclick="hierDesativarUsuario(${escJs(u.id)})">Desativar</button>`);
     } else if (u.id === currentUser.id) {
       acoes = `<button class="tc-btn" onclick="show('configuracoes', document.querySelector('.nav button[onclick*=configuracoes]'))">Meus dados</button>` +
-        `<button class="tc-btn" title="Gera um arquivo só com os seus leads, vendas e agenda, para abrir em outro CRM" onclick="abrirExportarDados('${u.id}','individual')">Exportar</button>` +
-        (hierDonoVeTudo() && subordinates.length ? `<button class="tc-btn" title="Gera um arquivo com você e toda a equipe" onclick="abrirExportarDados('${u.id}','equipe')">Exportar equipe</button>` : '');
+        `<button class="tc-btn" title="Gera um arquivo só com os seus leads, vendas e agenda, para abrir em outro CRM" onclick="abrirExportarDados(${escJs(u.id)},'individual')">Exportar</button>` +
+        (hierDonoVeTudo() && subordinates.length ? `<button class="tc-btn" title="Gera um arquivo com você e toda a equipe" onclick="abrirExportarDados(${escJs(u.id)},'equipe')">Exportar equipe</button>` : '');
     } else {
       acoes = '<span class="tc-sub">Acesso restrito</span>';
     }
@@ -9437,7 +9465,7 @@ function abrirExportarDados(userId, modo){
       <small class="muted">Se marcado, os leads, vendas${nomes.length>1?', os membros da equipe':''} e demais registros listados acima saem daqui assim que o arquivo for baixado. Essa ação não pode ser desfeita.</small>
     </div>
 
-    <button class="btn primary" style="margin-top:14px" onclick="confirmarExportarDados('${userId}','${modo}')">Baixar Arquivo JSON</button>
+    <button class="btn primary" style="margin-top:14px" onclick="confirmarExportarDados(${escJs(userId)},${escJs(modo)})">Baixar Arquivo JSON</button>
   `);
 }
 
@@ -9506,7 +9534,7 @@ function openPermissionsModal(userId){
       <div style="display:none">
         <label style="font-size:13px;color:#1e293b"><b>👑 Líder / Superior Imediato:</b></label>
         <select id="permSuperiorId" style="font-weight:700">
-          ${lideresPossiveis.map(other => `<option value="${other.id}" ${u.superiorId === other.id ? 'selected' : ''}>👑 Líder: ${esc(other.nome)} (${esc(other.cargo)})</option>`).join('')}
+          ${lideresPossiveis.map(other => `<option value="${esc(other.id)}" ${u.superiorId === other.id ? 'selected' : ''}>👑 Líder: ${esc(other.nome)} (${esc(other.cargo)})</option>`).join('')}
         </select>
         <small class="muted">Cada pessoa tem um único líder direto. As vendas já lançadas continuam contando para a equipe da época.</small>
       </div>
@@ -9528,12 +9556,12 @@ function openPermissionsModal(userId){
       <label style="font-size:13px;color:#4A1C24"><b>🔑 Redefinir senha de ${esc(u.nome)}</b></label>
       <div class="row" style="gap:8px;margin-top:8px">
         <input type="text" id="permNovaSenha" placeholder="Senha provisória" style="flex:1">
-        <button class="btn" onclick="eloGestorRedefinirSenha('${u.id}')">Redefinir</button>
+        <button class="btn" onclick="eloGestorRedefinirSenha(${escJs(u.id)})">Redefinir</button>
       </div>
       <small class="muted">${u.recoveryHash ? 'Este usuário já tem código de recuperação.' : 'Este usuário ainda não gerou código de recuperação.'}</small>
     </div>
     <div class="row" style="justify-content:flex-end">
-      <button class="btn primary" onclick="savePermissions('${u.id}')">Salvar</button>
+      <button class="btn primary" onclick="savePermissions(${escJs(u.id)})">Salvar</button>
     </div>
   `);
 }
@@ -9583,19 +9611,19 @@ function deleteUser(userId){
       (${fmt(volumeVendas)} em volume). O que fazer com elas?</p>
       <div class="field">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600">
-          <input type="radio" name="delUserSalesMode" value="manter" checked onchange="onDeleteSalesModeChange('${u.id}')"> Manter as vendas (ficam no histórico com o nome dele)
+          <input type="radio" name="delUserSalesMode" value="manter" checked onchange="onDeleteSalesModeChange(${escJs(u.id)})"> Manter as vendas (ficam no histórico com o nome dele)
         </label>
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:6px">
-          <input type="radio" name="delUserSalesMode" value="todas" onchange="onDeleteSalesModeChange('${u.id}')"> Excluir TODAS as vendas dele
+          <input type="radio" name="delUserSalesMode" value="todas" onchange="onDeleteSalesModeChange(${escJs(u.id)})"> Excluir TODAS as vendas dele
         </label>
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;margin-top:6px">
-          <input type="radio" name="delUserSalesMode" value="selecao" onchange="onDeleteSalesModeChange('${u.id}')"> Selecionar quais vendas excluir
+          <input type="radio" name="delUserSalesMode" value="selecao" onchange="onDeleteSalesModeChange(${escJs(u.id)})"> Selecionar quais vendas excluir
         </label>
       </div>
       <div id="delUserSalesList" style="display:none;max-height:260px;overflow:auto;border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:8px;margin-top:8px">
         ${suasVendas.map(s=>`
           <label style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #f1f5f9">
-            <input type="checkbox" class="delUserSaleCheck" value="${s.id}" checked>
+            <input type="checkbox" class="delUserSaleCheck" value="${esc(s.id)}" checked>
             <span style="flex:1">${esc(s.lead||'-')} · ${esc(s.segmento||'-')} · Grp ${esc(s.grupo||'-')} Cota ${esc(s.cota||'-')}</span>
             <b>${fmt(s.valor)}</b>
           </label>
@@ -9603,7 +9631,7 @@ function deleteUser(userId){
       </div>
     ` : `<p style="margin-top:10px" class="muted">Esse consultor não possui vendas registradas.</p>`}
 
-    <button class="btn danger" style="margin-top:14px" onclick="confirmDeleteUser('${u.id}')">Confirmar Exclusão do Consultor</button>
+    <button class="btn danger" style="margin-top:14px" onclick="confirmDeleteUser(${escJs(u.id)})">Confirmar Exclusão do Consultor</button>
   `);
 }
 
@@ -9672,7 +9700,7 @@ function openPromoteModal(userId){
     <div class="field"><label>Novo Cargo</label>
       <select id="newRoleSelect">${cargosPossiveis.map(r=>`<option value="${r}" ${u.cargo===r?'selected':''}>${r}</option>`).join('')}</select>
     </div>
-    <button class="btn primary" onclick="saveUserPromotion('${u.id}')">Salvar Cargo</button>
+    <button class="btn primary" onclick="saveUserPromotion(${escJs(u.id)})">Salvar Cargo</button>
   `);
 }
 
@@ -9695,7 +9723,7 @@ function openNewUserModal(){
     <div class="field"><label>Nome Completo</label><input id="nuNome" placeholder="Nome do consultor"></div>
     <div class="field"><label>Telefone / WhatsApp com DDD (Obrigatório para recuperar senha)</label><input id="nuTel" placeholder="Ex: 14999999999"></div>
     <div class="field"><label>Nome de Usuário ou E-mail</label><input id="nuEmail" placeholder="ex: consultor@crm"></div>
-    <div class="field"><label>Senha de Acesso</label><input type="password" id="nuPass" value="123456"></div>
+    <div class="field"><label>Senha de Acesso</label><input type="password" id="nuPass" autocomplete="new-password" placeholder="mínimo 8 caracteres"></div>
     <div class="field"><label>Data de Nascimento</label><input type="date" id="nuNasc"></div>
     <div class="field"><label>Cargo / Função</label>
       <select id="nuCargo" onchange="hierLojasExtrasAtualizar('nu')">${ROLES.filter(r => hierNivel(r) > hierMelhorNivel(currentUser)).map(r=>`<option value="${r}" ${r==='Consultor em prévia'?'selected':''}>${r}</option>`).join('')}</select>
@@ -9704,7 +9732,7 @@ function openNewUserModal(){
     <div class="field"><label>Nº da matrícula (se já tiver)</label><input id="nuMatricula" value="" placeholder="Opcional"></div>
     <div class="field"><label>👑 Líder direto</label>
       <select id="nuSuperior">
-        ${equipeVisivelAtiva().filter(u => hierLideraAlgo(u)).map(u=>`<option value="${u.id}" ${u.id===currentUser.id?'selected':''}>${esc(u.nome)} (${esc(hierCargosTexto(u))})</option>`).join('')}
+        ${equipeVisivelAtiva().filter(u => hierLideraAlgo(u)).map(u=>`<option value="${esc(u.id)}" ${u.id===currentUser.id?'selected':''}>${esc(u.nome)} (${esc(hierCargosTexto(u))})</option>`).join('')}
       </select>
       <small class="muted">A pessoa entra na equipe de quem você escolher aqui (você ou alguém abaixo de você).</small>
     </div>
@@ -9719,7 +9747,7 @@ function saveNewUser(){
   const nome = document.getElementById('nuNome')?.value.trim();
   const tel = document.getElementById('nuTel')?.value.trim();
   const email = document.getElementById('nuEmail')?.value.trim().toLowerCase();
-  const pass = document.getElementById('nuPass')?.value.trim() || '123456';
+  const pass = document.getElementById('nuPass')?.value.trim() || '';
   const nasc = document.getElementById('nuNasc')?.value;
   const cargo = document.getElementById('nuCargo')?.value;
   const superiorId = document.getElementById('nuSuperior')?.value || (MODO_HIERARQUIA ? currentUser.id : null);
@@ -9743,6 +9771,7 @@ function saveNewUser(){
   if(!email){ marcarCampoInvalido('nuEmail', 'Informe um usuário/e-mail.'); valido = false; }
   else if(usersList.some(u => u.email.toLowerCase() === email)){ marcarCampoInvalido('nuEmail', 'Este usuário/e-mail já está cadastrado.'); valido = false; }
   if(!tel || tel.replace(/\D/g, '').length < 10){ marcarCampoInvalido('nuTel', 'Informe um WhatsApp válido com DDD.'); valido = false; }
+  if(pass.length < 8){ marcarCampoInvalido('nuPass', 'Crie uma senha com pelo menos 8 caracteres.'); valido = false; }
   if(!valido){ focarPrimeiroCampoInvalido(); return; }
 
   usersList.push({
@@ -9778,12 +9807,12 @@ function openLead(id=null){
   const vendasDoLead = id ? (db.sales || []).filter(v => v.leadId === id).length : 0;
 
   openModal(`
-    <div class="between"><h2>${id?'Editar Cadastro':'Novo Lead'}</h2><div class="row">${id && canUserAccessLead(l) ? `<button class="btn gold" onclick="abrirVendaDoCadastro('${id}')" title="Lançar uma venda para este cliente sem sair daqui">💰 Adicionar venda${vendasDoLead ? ` (${vendasDoLead} já lançada${vendasDoLead > 1 ? 's' : ''})` : ''}</button><button class="btn" onclick="aprNotaDoCadastro('${id}')" title="Escrever à mão para este cliente (ou abrir as notas dele)">✍️ Nota à mão${aprContarNotas(id) ? ` (${aprContarNotas(id)})` : ''}</button>` : ''}<button class="btn" onclick="closeModal()">✕</button></div></div>
+    <div class="between"><h2>${id?'Editar Cadastro':'Novo Lead'}</h2><div class="row">${id && canUserAccessLead(l) ? `<button class="btn gold" onclick="abrirVendaDoCadastro(${escJs(id)})" title="Lançar uma venda para este cliente sem sair daqui">💰 Adicionar venda${vendasDoLead ? ` (${vendasDoLead} já lançada${vendasDoLead > 1 ? 's' : ''})` : ''}</button><button class="btn" onclick="aprNotaDoCadastro(${escJs(id)})" title="Escrever à mão para este cliente (ou abrir as notas dele)">✍️ Nota à mão${aprContarNotas(id) ? ` (${aprContarNotas(id)})` : ''}</button>` : ''}<button class="btn" onclick="closeModal()">✕</button></div></div>
     <div class="grid2">
       <div>
         <div class="field"><label>Nome do Lead</label><input id="fNome" value="${esc(l.nome||'')}"></div>
-        <div class="field"><label>Telefone / WhatsApp ${id?linkWhatsAppTel(l.tel):''}</label><input id="fTel" value="${esc(l.tel||'')}" oninput="avisoTelefoneDuplicado(${id?`'${id}'`:'null'})"><div id="fTelDuplicado" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.5px"></div></div>
-        <div class="field"><label>Data de Nascimento</label><input type="date" id="fNasc" value="${l.nasc||''}"></div>
+        <div class="field"><label>Telefone / WhatsApp ${id?linkWhatsAppTel(l.tel):''}</label><input id="fTel" value="${esc(l.tel||'')}" oninput="avisoTelefoneDuplicado(${id?`${escJs(id)}`:'null'})"><div id="fTelDuplicado" style="display:none;margin-top:6px;padding:8px 10px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.5px"></div></div>
+        <div class="field"><label>Data de Nascimento</label><input type="date" id="fNasc" value="${esc(l.nasc||'')}"></div>
         <div class="field"><label>Cidade</label><input id="fCidade" value="${esc(l.cidade||'')}"></div>
         <div class="field"><label>Segmento / Profissão</label><input id="fProf" value="${esc(l.prof||'')}"></div>
         <div class="field"><label>Tags (separe por vírgula)</label><input id="fTags" placeholder="ex: indicação quente, já tem outro consórcio" value="${esc((l.tags||[]).join(', '))}"></div>
@@ -9825,7 +9854,7 @@ function openLead(id=null){
       </div>
     </div>
     <div class="row" style="margin-top:10px">
-      <button class="btn primary" onclick="saveLead('${id||''}')">Salvar Lead</button>
+      <button class="btn primary" onclick="saveLead(${escJs(id||'')})">Salvar Lead</button>
       <button class="btn" onclick="closeModal()">Cancelar</button>
     </div>
   `);
@@ -9871,7 +9900,7 @@ function avisoTelefoneDuplicado(ignorarId){
   box.innerHTML = `⚠️ Este número já está cadastrado no lead <b>${esc(outro.nome)}</b>` +
     (outro.responsavel ? ` (responsável: ${esc(outro.responsavel)})` : '') +
     (outro.stage ? ` — etapa: ${esc(outro.stage)}` : '') +
-    ` <a href="javascript:void(0)" onclick="closeModal();openLead('${outro.id}')" style="font-weight:800">Abrir lead existente</a>`;
+    ` <a href="javascript:void(0)" onclick="closeModal();openLead(${escJs(outro.id)})" style="font-weight:800">Abrir lead existente</a>`;
 }
 
 function saveLead(id){
@@ -10078,7 +10107,7 @@ function expRenderLista(){
   const lista = expVisiveis();
   el.innerHTML = lista.length ? lista.map(l => `
     <label class="exp-linha">
-      <input type="checkbox" ${expLeads.sel.has(l.id) ? 'checked' : ''} onchange="expAlternarLead('${l.id}', this.checked)">
+      <input type="checkbox" ${expLeads.sel.has(l.id) ? 'checked' : ''} onchange="expAlternarLead(${escJs(l.id)}, this.checked)">
       <span class="nome">${esc(l.nome || '(sem nome)')}</span>
       <span class="det">${esc(l.tel || '')}</span>
       <span class="det">${esc(l.scoreCategory || 'Morno')} · ${esc(l.stage || 'Prospecção')}${l.indicador ? ' · ' + esc(l.indicador) : ''}</span>
@@ -10168,7 +10197,7 @@ function renderLeads(){
     const comCount = l.comments ? l.comments.length : 0;
     const scoreBadge = l.scoreCategory === 'Quente' ? '<span class="badge b-red">🔥 Quente</span>' : (l.scoreCategory === 'Frio' ? '<span class="badge b-blue">❄️ Frio</span>' : '<span class="badge b-gold">⚡ Morno</span>');
     const isOwner = l.createdBy === currentUser.id || canCurrentUserViewAllLeads() || getSubordinateUserIds(currentUser.id).includes(l.createdBy);
-    const visibilityBtn = isOwner ? `<button class="btn ${l.isPublic!==false?'green':'gray'}" title="${l.isPublic!==false ? 'Público: a equipe enxerga. Clique para deixar privado.' : 'Privado: só você enxerga. Clique para deixar público.'}" onclick="toggleLeadVisibility('${l.id}')">${l.isPublic!==false ? '👥' : '🔒'}</button>` : (l.isPublic!==false ? '<span class="badge b-green" title="Público">👥</span>' : '<span class="badge b-gray" title="Privado">🔒</span>');
+    const visibilityBtn = isOwner ? `<button class="btn ${l.isPublic!==false?'green':'gray'}" title="${l.isPublic!==false ? 'Público: a equipe enxerga. Clique para deixar privado.' : 'Privado: só você enxerga. Clique para deixar público.'}" onclick="toggleLeadVisibility(${escJs(l.id)})">${l.isPublic!==false ? '👥' : '🔒'}</button>` : (l.isPublic!==false ? '<span class="badge b-green" title="Público">👥</span>' : '<span class="badge b-gray" title="Privado">🔒</span>');
 
     const tagsHtml = (l.tags && l.tags.length) ? ` ${l.tags.map(t=>`<span class="badge b-gray" style="margin-left:3px;font-size:10px">${esc(t)}</span>`).join('')}` : '';
     const leadResumo = [l.nome, l.cidade, (l.origem==='Indicação' && l.indicador) ? 'indicado por ' + l.indicador : '', (l.tags||[]).join(', ')].filter(Boolean).join(' · ');
@@ -10177,14 +10206,14 @@ function renderLeads(){
     const corScore = l.scoreCategory === 'Quente' ? '#dc2626' : (l.scoreCategory === 'Frio' ? '#3b82f6' : '#d97706');
     const tagsLinha = (l.tags && l.tags.length) ? ' ' + l.tags.map(t=>`<span class="tc-tag">${esc(t)}</span>`).join(' ') : '';
     return `<tr>
-      <td><b class="tc-link" title="Abrir cadastro do cliente" onclick="openLead('${l.id}')">${esc(l.nome)}</b><span class="tc-sub"> · ${esc(l.cidade||'-')}${(l.origem==='Indicação' && l.indicador) ? ` · ind. ${esc(l.indicador)}` : ''}${(l.responsavel && currentUser && l.responsavel !== currentUser.nome) ? ` · 👤 ${esc(l.responsavel)}` : ''}</span>${tagsLinha}</td>
-      <td>${esc(l.tel||'-')}${l.tel ? ` <a href="#" title="Enviar mensagem pronta no WhatsApp" style="text-decoration:none" onclick="event.preventDefault();event.stopPropagation();abrirMensagensProntas('${l.id}')">📲</a>` : ''}</td>
+      <td><b class="tc-link" title="Abrir cadastro do cliente" onclick="openLead(${escJs(l.id)})">${esc(l.nome)}</b><span class="tc-sub"> · ${esc(l.cidade||'-')}${(l.origem==='Indicação' && l.indicador) ? ` · ind. ${esc(l.indicador)}` : ''}${(l.responsavel && currentUser && l.responsavel !== currentUser.nome) ? ` · 👤 ${esc(l.responsavel)}` : ''}</span>${tagsLinha}</td>
+      <td>${esc(l.tel||'-')}${l.tel ? ` <a href="#" title="Enviar mensagem pronta no WhatsApp" style="text-decoration:none" onclick="event.preventDefault();event.stopPropagation();abrirMensagensProntas(${escJs(l.id)})">📲</a>` : ''}</td>
       <td>${esc(l.origem||'Indicação')}</td>
       <td><span class="tc-ponto" style="background:${corScore}"></span>${esc(l.scoreCategory||'Morno')}</td>
       <td><span class="tc-tag">${esc(l.stage||'Prospecção')}</span></td>
-      <td>${obsLead ? `<span class="tc-obs" title="${esc((obsLead.date ? obsLead.date + ' · ' : '') + (obsLead.text || ''))}" onclick="openLeadCommentsModal('${l.id}')">${(String(obsLead.date || '').match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || [])[0] ? `<span class="tc-obs-data">${esc(String(obsLead.date).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/)[0])}</span> ` : ''}${esc(obsLead.text || '')}</span>` : '<span class="tc-sub">-</span>'}</td>
-      <td><button class="tc-btn" onclick="openLeadCommentsModal('${l.id}')">Notas (${comCount})</button></td>
-      <td><button class="tc-btn forte" onclick="openSaleModal('${l.id}')">Venda</button><button class="tc-btn" onclick="openLead('${l.id}')">Editar</button>${isOwner ? `<button class="tc-btn perigo" onclick="deleteLead('${l.id}')">Excluir</button>` : ''}</td>
+      <td>${obsLead ? `<span class="tc-obs" title="${esc((obsLead.date ? obsLead.date + ' · ' : '') + (obsLead.text || ''))}" onclick="openLeadCommentsModal(${escJs(l.id)})">${(String(obsLead.date || '').match(/\d{1,2}\/\d{1,2}\/\d{2,4}/) || [])[0] ? `<span class="tc-obs-data">${esc(String(obsLead.date).match(/\d{1,2}\/\d{1,2}\/\d{2,4}/)[0])}</span> ` : ''}${esc(obsLead.text || '')}</span>` : '<span class="tc-sub">-</span>'}</td>
+      <td><button class="tc-btn" onclick="openLeadCommentsModal(${escJs(l.id)})">Notas (${comCount})</button></td>
+      <td><button class="tc-btn forte" onclick="openSaleModal(${escJs(l.id)})">Venda</button><button class="tc-btn" onclick="openLead(${escJs(l.id)})">Editar</button>${isOwner ? `<button class="tc-btn perigo" onclick="deleteLead(${escJs(l.id)})">Excluir</button>` : ''}</td>
     </tr>`;
   }).join('');
 
@@ -10378,7 +10407,7 @@ function msgRenderEnvio(){
     const itens = doNicho.filter(m => (m.fase || 'Apresentação') === f);
     if (!itens.length) return '';
     return `<div class="msg-fase"><div class="msg-fase-tit">${MSG_FASE_ICONE[f] || '💬'} ${esc(f)}</div>
-      ${itens.map(m => `<button class="msg-opcao ${msgEnvio.sel === m.id ? 'on' : ''}" onclick="msgEscolher('${m.id}')"><b>${esc(m.titulo || 'Sem título')}</b><span>${esc(msgPreencher(m.texto, lead))}</span></button>`).join('')}
+      ${itens.map(m => `<button class="msg-opcao ${msgEnvio.sel === m.id ? 'on' : ''}" onclick="msgEscolher(${escJs(m.id)})"><b>${esc(m.titulo || 'Sem título')}</b><span>${esc(msgPreencher(m.texto, lead))}</span></button>`).join('')}
     </div>`;
   }).join('') || '<p class="muted">Nenhuma mensagem neste nicho ainda. Crie em ✏️ Editar mensagens.</p>';
 
@@ -10477,7 +10506,7 @@ function renderMensagensTab(){
       <div class="between" style="gap:6px;align-items:flex-start"><b>${esc(m.titulo || 'Sem título')}</b><span class="tc-tag">${msgIconeNicho(m.nicho)} ${esc(m.nicho || 'Geral')}</span></div>
       <small class="muted">${MSG_FASE_ICONE[m.fase] || '💬'} ${esc(m.fase || '')}</small>
       <div class="msg-card-txt">${esc(msgPreencher(m.texto, exemplo))}</div>
-      <div class="row" style="gap:4px;margin-top:8px"><button class="tc-btn" onclick="msgEditar('${m.id}')">Editar</button><button class="tc-btn" onclick="msgDuplicar('${m.id}')">Duplicar</button><button class="tc-btn perigo" onclick="msgExcluir('${m.id}')">Excluir</button></div>
+      <div class="row" style="gap:4px;margin-top:8px"><button class="tc-btn" onclick="msgEditar(${escJs(m.id)})">Editar</button><button class="tc-btn" onclick="msgDuplicar(${escJs(m.id)})">Duplicar</button><button class="tc-btn perigo" onclick="msgExcluir(${escJs(m.id)})">Excluir</button></div>
     </div>`).join('') || (d.lista.length ? '<div class="empty-state"><span class="emoji">💬</span>Nenhuma mensagem com esses filtros.</div>' : '<div class="empty-state"><span class="emoji">💬</span>Você ainda não tem mensagens.<br>Clique em <b>+ Nova mensagem</b> e crie a sua, do seu jeito.</div>');
   const cont = document.getElementById('msgContador');
   if (cont) cont.textContent = `${itens.length} de ${d.lista.length} mensagens`;
@@ -10507,7 +10536,7 @@ function msgEditar(id){
     <div class="msg-vars">Inserir: ${vars.map(v => `<button type="button" class="tc-btn" onclick="msgInserirVar('${v}')">{${v}}</button>`).join('')}</div>
     <small class="muted">Use *texto* para negrito no WhatsApp.</small>
     <div class="field" style="margin-top:8px"><label>Prévia (exemplo com João Silva)</label><div id="msgEdPrevia" class="msg-card-txt" style="max-height:none"></div></div>
-    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" onclick="msgSalvarEdicao('${m ? m.id : ''}')">💾 Salvar</button><button class="btn" onclick="closeModal()">Cancelar</button></div>`);
+    <div class="row" style="gap:8px;margin-top:10px"><button class="btn primary" onclick="msgSalvarEdicao(${escJs(m ? m.id : '')})">💾 Salvar</button><button class="btn" onclick="closeModal()">Cancelar</button></div>`);
   msgAtualizarPrevia();
 }
 function msgAtualizarPrevia(){
@@ -10723,7 +10752,7 @@ function seqAtualizarPrevia(primeira){
     const recente = seqRecebeuRecente(l);
     const marcado = marcados ? (marcados.has(id) && !(pular && recente)) : !(pular && recente);
     const m = seqMensagemPara(l);
-    return `<label class="seq-item ${recente ? 'recente' : ''}"><input type="checkbox" data-id="${id}" ${marcado ? 'checked' : ''} onchange="seqContar()" style="width:auto;margin:0">
+    return `<label class="seq-item ${recente ? 'recente' : ''}"><input type="checkbox" data-id="${esc(id)}" ${marcado ? 'checked' : ''} onchange="seqContar()" style="width:auto;margin:0">
       <span><b>${esc(l.nome || '')}</b> <small class="muted">${esc(l.tel || '')}</small>${recente ? ' <small class="seq-tag">já recebeu</small>' : ''}<br><small class="muted">${m ? msgIconeNicho(m.nicho) + ' ' + esc(m.nicho) + ' · ' + esc(m.titulo) : 'sem mensagem'}</small></span></label>`;
   }).join('');
   seqEstado = anterior;
@@ -10896,9 +10925,9 @@ function editarIndicador(id){
   const qtd = db.leads.filter(l => l.indicador === ind.nome).length;
   openModal(`<div class="between"><h2 style="margin:0">✏️ Editar indicador</h2><button class="btn" onclick="closeModal()">✕</button></div>
     <div class="field" style="margin-top:12px"><label>Nome do indicador</label>
-      <input id="editIndicadorNome" value="${esc(ind.nome)}" onkeydown="if(event.key==='Enter') salvarEdicaoIndicador('${ind.id}')"></div>
+      <input id="editIndicadorNome" value="${esc(ind.nome)}" onkeydown="if(event.key==='Enter') salvarEdicaoIndicador(${escJs(ind.id)})"></div>
     <small class="muted">${qtd ? `O nome também vai ser trocado nos ${qtd} lead(s) indicados por ele.` : 'Nenhum lead marcado com este indicador ainda.'}</small>
-    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" onclick="salvarEdicaoIndicador('${ind.id}')">💾 Salvar</button><button class="btn" onclick="closeModal()">Cancelar</button></div>`);
+    <div class="row" style="gap:8px;margin-top:12px"><button class="btn primary" onclick="salvarEdicaoIndicador(${escJs(ind.id)})">💾 Salvar</button><button class="btn" onclick="closeModal()">Cancelar</button></div>`);
   setTimeout(() => { const el = document.getElementById('editIndicadorNome'); if (el) { el.focus(); el.select(); } }, 50);
 }
 function salvarEdicaoIndicador(id){
@@ -10936,13 +10965,13 @@ function renderIndicadoresTab(){
   tbody.innerHTML = lista.map(ind => {
     const qtd = db.leads.filter(l => l.indicador === ind.nome).length;
     return `<tr>
-      <td><span class="tc-link" style="cursor:pointer" title="Clique para editar o nome" onclick="editarIndicador('${ind.id}')">${esc(ind.nome)}</span></td>
+      <td><span class="tc-link" style="cursor:pointer" title="Clique para editar o nome" onclick="editarIndicador(${escJs(ind.id)})">${esc(ind.nome)}</span></td>
       <td>${qtd}</td>
       <td>
         <div class="row">
-          <button class="btn" style="font-size:11px" onclick="filtrarLeadsPorIndicadorId('${ind.id}')">🔎 Ver Leads</button>
-          <button class="btn" style="font-size:11px" onclick="editarIndicador('${ind.id}')">✏️ Editar</button>
-          <button class="btn danger" style="font-size:11px" onclick="removerIndicador('${ind.id}')">🗑️ Remover</button>
+          <button class="btn" style="font-size:11px" onclick="filtrarLeadsPorIndicadorId(${escJs(ind.id)})">🔎 Ver Leads</button>
+          <button class="btn" style="font-size:11px" onclick="editarIndicador(${escJs(ind.id)})">✏️ Editar</button>
+          <button class="btn danger" style="font-size:11px" onclick="removerIndicador(${escJs(ind.id)})">🗑️ Remover</button>
         </div>
       </td>
     </tr>`;
@@ -11112,10 +11141,10 @@ function renderHistoricoImportacoesHtml(tipoFiltro){
           <div class="between" style="padding:4px 0;font-size:12px;gap:8px">
             <span>${esc(new Date(h.date).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}))} — ${
               tipoFiltro === 'vendas'
-                ? `${h.total} venda(s) importada(s) (${h.leadsCriados||0} cliente(s) novo(s), ${h.leadsReaproveitados||0} já cadastrado(s))`
-                : `${h.total} lead(s) para ${esc(h.atribuirPara)}${h.comoVenda?` (${h.comoVenda} como venda)`:''}`
+                ? `${esc(String(h.total))} venda(s) importada(s) (${esc(String(h.leadsCriados||0))} cliente(s) novo(s), ${esc(String(h.leadsReaproveitados||0))} já cadastrado(s))`
+                : `${esc(String(h.total))} lead(s) para ${esc(h.atribuirPara)}${h.comoVenda?` (${esc(String(h.comoVenda))} como venda)`:''}`
             }</span>
-            <button class="btn" style="padding:2px 8px;font-size:11px;white-space:nowrap" onclick="desfazerImportacao('${h.importId}', '${tipoFiltro}')">↩️ Desfazer</button>
+            <button class="btn" style="padding:2px 8px;font-size:11px;white-space:nowrap" onclick="desfazerImportacao(${escJs(h.importId)}, '${tipoFiltro}')">↩️ Desfazer</button>
           </div>
         `).join('')}
       </div>
@@ -11429,7 +11458,7 @@ function renderPreviewImportacao(){
       <td>${esc(l.nome)||'<i>(sem nome)</i>'}</td>
       <td>${esc(l.tel)||'<i>(sem telefone)</i>'}</td>
       <td>${esc(l.cidade)||'-'}</td>
-      <td>${l.indicador ? `<span class="muted" style="font-size:11px">🤝 ${esc(l.indicador)}</span>` : '-'}${l.nasc ? `<br><span class="muted" style="font-size:11px">🎂 ${l.nasc.split('-').reverse().join('/')}</span>` : ''}</td>
+      <td>${l.indicador ? `<span class="muted" style="font-size:11px">🤝 ${esc(l.indicador)}</span>` : '-'}${l.nasc ? `<br><span class="muted" style="font-size:11px">🎂 ${esc(l.nasc.split('-').reverse().join('/'))}</span>` : ''}</td>
       <td>${l.ehVenda ? '<span class="badge b-green">💰 Venda</span>' : '<span class="badge b-purple">Lead</span>'}</td>
       <td>${l.duplicado ? '<span class="badge b-gray">Duplicado</span>' : (!l.valido ? '<span class="badge b-red">Faltam dados</span>' : '✓')}</td>
     </tr>
@@ -12300,14 +12329,14 @@ function muralFollowHtml(l, opts){
       ${pai ? `<div class="fu-resp">↪ Resposta a: “${esc(resumoTexto(pai.text, 70))}”</div>` : ''}
       <div class="fu-texto">${esc(c.text)}</div>
       <div class="fu-acoes">
-        ${!ehAuto ? `<a class="fu-acao principal" onclick="reabrirMural('${l.id}', {replyTo:'${c.id}'})">Responder</a>` : ''}
+        ${!ehAuto ? `<a class="fu-acao principal" onclick="reabrirMural(${escJs(l.id)}, {replyTo:${escJs(c.id)}})">Responder</a>` : ''}
         ${f ? (aberto
-          ? `<a class="fu-acao" onclick="alternarFollowDoComentario('${l.id}','${c.id}','Encerrado')">Encerrar</a>`
-          : `<a class="fu-acao" onclick="alternarFollowDoComentario('${l.id}','${c.id}','Ativo')">Reabrir</a>`) : ''}
-        ${f ? `<a class="fu-acao" title="Mantém o comentário aqui, mas tira da agenda" onclick="inativarFollowDoComentario('${l.id}','${c.id}')">Tirar da agenda</a>`
-            : (!ehAuto ? `<a class="fu-acao" title="Cria um follow-up em aberto na agenda para este comentário" onclick="ativarFollowDoComentario('${l.id}','${c.id}')">Pôr na agenda</a>` : '')}
-        <a class="fu-acao" onclick="editarLeadComment('${l.id}','${c.id}')">Editar</a>
-        <a class="fu-acao perigo" onclick="excluirLeadComment('${l.id}','${c.id}')">Excluir</a>
+          ? `<a class="fu-acao" onclick="alternarFollowDoComentario(${escJs(l.id)},${escJs(c.id)},'Encerrado')">Encerrar</a>`
+          : `<a class="fu-acao" onclick="alternarFollowDoComentario(${escJs(l.id)},${escJs(c.id)},'Ativo')">Reabrir</a>`) : ''}
+        ${f ? `<a class="fu-acao" title="Mantém o comentário aqui, mas tira da agenda" onclick="inativarFollowDoComentario(${escJs(l.id)},${escJs(c.id)})">Tirar da agenda</a>`
+            : (!ehAuto ? `<a class="fu-acao" title="Cria um follow-up em aberto na agenda para este comentário" onclick="ativarFollowDoComentario(${escJs(l.id)},${escJs(c.id)})">Pôr na agenda</a>` : '')}
+        <a class="fu-acao" onclick="editarLeadComment(${escJs(l.id)},${escJs(c.id)})">Editar</a>
+        <a class="fu-acao perigo" onclick="excluirLeadComment(${escJs(l.id)},${escJs(c.id)})">Excluir</a>
       </div>
     </div>`;
   }).join('') || '<p style="color:var(--muted);font-size:13px;text-align:center">Sem notas adicionadas.</p>';
@@ -12318,7 +12347,7 @@ function muralFollowHtml(l, opts){
     <div style="margin:10px 0;max-height:${altura}px;overflow-y:auto">${commentsList}</div>
     <div style="border-top:1px solid var(--line);padding-top:12px" id="formFollowUp">
       ${respondendo ? `<div class="fu-respondendo">
-          <div class="between" style="gap:8px"><b>Respondendo a:</b><a href="javascript:void(0)" onclick="reabrirMural('${l.id}')" style="font-weight:600;color:#64748b">cancelar</a></div>
+          <div class="between" style="gap:8px"><b>Respondendo a:</b><a href="javascript:void(0)" onclick="reabrirMural(${escJs(l.id)})" style="font-weight:600;color:#64748b">cancelar</a></div>
           <div style="margin-top:2px">“${esc(resumoTexto(respondendo.text, 140))}”</div>
           ${followPai && followPai.status !== 'Encerrado' ? '<small class="muted">Ao publicar, este follow-up será <b>encerrado automaticamente</b>.</small>' : ''}
         </div>` : ''}
@@ -12343,7 +12372,7 @@ function muralFollowHtml(l, opts){
       <div class="field" id="newCommentMeetLinkWrap" style="display:none"><label>Link do Meet <small class="muted">(deixe em branco para o CRM criar no Google Agenda)</small></label><input id="newCommentMeetLink" placeholder="https://meet.google.com/..."></div>
       <div class="field" id="newCommentLocalWrap" style="display:none"><label>Local (endereço ou ponto de encontro)</label><input id="newCommentLocal" placeholder="Ex.: Rua XV de Novembro, 120 — Centro"></div>
       <label class="fu-meet" id="newCommentConviteWrap" style="display:none"><input type="checkbox" id="newCommentConvite" checked> 📲 Ao publicar, abrir o WhatsApp com o convite da reunião</label>
-      <button class="btn primary" onclick="addLeadComment('${l.id}')">${respondendo ? 'Publicar resposta' : 'Publicar'}</button>
+      <button class="btn primary" onclick="addLeadComment(${escJs(l.id)})">${respondendo ? 'Publicar resposta' : 'Publicar'}</button>
     </div>`;
 }
 
@@ -12356,10 +12385,10 @@ function openLeadCommentsModal(leadId, opts){
   const telLink = buildTelLink(l.tel);
   const acoesRapidas = `
     <div class="row" style="margin:10px 0 4px;gap:8px;flex-wrap:wrap">
-      ${l.tel ? `<button class="btn green" style="font-size:12px;padding:6px 12px" onclick="abrirMensagensProntas('${l.id}')">📲 WhatsApp</button>` : ''}
+      ${l.tel ? `<button class="btn green" style="font-size:12px;padding:6px 12px" onclick="abrirMensagensProntas(${escJs(l.id)})">📲 WhatsApp</button>` : ''}
       ${telLink ? `<a class="btn" href="${telLink}" style="text-decoration:none;font-size:12px;padding:6px 12px;color:inherit">Ligar</a>` : ''}
-      <button class="btn" style="font-size:12px;padding:6px 12px" onclick="openMeeting('${esc(l.nome)}')">Agendar reunião</button>
-      <button class="btn" style="font-size:12px;padding:6px 12px" onclick="exportarMuralPDF('${l.id}')">Exportar PDF</button>
+      <button class="btn" style="font-size:12px;padding:6px 12px" onclick="openMeeting(${escJs(l.nome || '')})">Agendar reunião</button>
+      <button class="btn" style="font-size:12px;padding:6px 12px" onclick="exportarMuralPDF(${escJs(l.id)})">Exportar PDF</button>
       ${!waLink && !telLink ? '<small class="muted">Cadastre um telefone válido pra habilitar WhatsApp e ligação.</small>' : ''}
     </div>
   `;
@@ -12409,12 +12438,12 @@ function ativarFollowDoComentario(leadId, commentId){
   const c = l && (l.comments || []).find(x => x.id === commentId);
   if (!c || c.followId) return;
   openModal(`
-    <div class="between"><h2>📅 Pôr na agenda</h2><button class="btn" onclick="reabrirMural('${l.id}')">✕</button></div>
+    <div class="between"><h2>📅 Pôr na agenda</h2><button class="btn" onclick="reabrirMural(${escJs(l.id)})">✕</button></div>
     <p style="font-size:13px;color:#334155;margin:10px 0">“${esc(resumoTexto(c.text, 140))}”</p>
     <div class="field"><label>Data e hora do follow-up</label><input type="datetime-local" id="ativarFollowData" value="${agoraLocalParaInput(0)}"></div>
     <div class="row" style="justify-content:flex-end;gap:8px">
-      <button class="btn" onclick="reabrirMural('${l.id}')">Cancelar</button>
-      <button class="btn primary" onclick="confirmarAtivarFollow('${l.id}','${c.id}')">Pôr na agenda (em aberto)</button>
+      <button class="btn" onclick="reabrirMural(${escJs(l.id)})">Cancelar</button>
+      <button class="btn primary" onclick="confirmarAtivarFollow(${escJs(l.id)},${escJs(c.id)})">Pôr na agenda (em aberto)</button>
     </div>`);
 }
 function confirmarAtivarFollow(leadId, commentId){
@@ -12626,7 +12655,7 @@ function openSaleModal(leadId){
           <b style="color:var(--red)">Grupo ${esc(s.grupo)} | Cota ${esc(s.cota)}</b> ${s.seguroPrestamista?'<span class="badge b-blue" style="font-size:10px" title="Vendida com seguro prestamista">🛡️ Seguro</span>':''}<br>
           <small class="muted">${esc(s.segmento)} - ${Number(s.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} ${s.cancelada?'(Cancelada)':''}</small>
         </div>
-        <button class="btn" style="font-size:11px" onclick="openSaleForm('${leadId}', '${s.id}')">✏️ Editar Cota</button>
+        <button class="btn" style="font-size:11px" onclick="openSaleForm(${escJs(leadId)}, ${escJs(s.id)})">✏️ Editar Cota</button>
       </div>
     `).join('');
 
@@ -12635,7 +12664,7 @@ function openSaleModal(leadId){
       <p style="margin:0 0 12px;font-size:14px">Cliente: <b>${esc(l.nome)}</b></p>
       <div style="max-height:300px;overflow-y:auto;margin-bottom:12px">${listHtml}${hierEnviadasHtml(leadId)}</div>
       <div class="row" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px">
-        <button class="btn primary" onclick="openSaleForm('${leadId}', null)">+ Adicionar Nova Cota</button>
+        <button class="btn primary" onclick="openSaleForm(${escJs(leadId)}, null)">+ Adicionar Nova Cota</button>
       </div>
     `);
   }
@@ -12675,15 +12704,15 @@ function openSaleForm(leadId, saleId = null){
               <option value="100%" ${(existing.modalidadeParcela||'50%')==='100%'?'selected':''}>100% Cheia</option>
             </select>
           </div>
-          <div class="field"><label>Crédito (R$)</label><input type="number" id="saleValor" value="${existing.valor||''}"></div>
+          <div class="field"><label>Crédito (R$)</label><input type="number" id="saleValor" value="${esc(existing.valor||'')}"></div>
         </div>
         <div>
           <div class="field"><label>Grupo</label><input id="saleGrupo" value="${esc(existing.grupo||'')}"></div>
           <div class="field"><label>Cota (1 a 10.000)</label><input type="number" id="saleCota" min="1" max="10000" value="${esc(existing.cota||'')}"></div>
-          <div class="field"><label>Prazo (Meses)</label><input type="number" id="salePrazo" value="${existing.prazoContrato||(existing.segmento==='Veículo'?90:existing.segmento==='Serviço'?50:existing.segmento==='Bens móveis'?100:220)}"></div>
+          <div class="field"><label>Prazo (Meses)</label><input type="number" id="salePrazo" value="${esc(existing.prazoContrato)||(existing.segmento==='Veículo'?90:existing.segmento==='Serviço'?50:existing.segmento==='Bens móveis'?100:220)}"></div>
         </div>
       </div>
-      <div class="field"><label>Data da Venda</label><input type="date" id="saleDate" value="${existing.date ? existing.date.slice(0,10) : new Date().toISOString().slice(0,10)}"></div>
+      <div class="field"><label>Data da Venda</label><input type="date" id="saleDate" value="${existing.date ? esc(existing.date.slice(0,10)) : new Date().toISOString().slice(0,10)}"></div>
 
       <div class="field" style="margin-top:12px;padding:10px;background:#eff6ff;border-radius:8px">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer">
@@ -12701,8 +12730,8 @@ function openSaleForm(leadId, saleId = null){
       </div>
     </div>
     <div class="row" style="margin-top:14px">
-      <button class="btn primary" onclick="saveSaleRecord('${leadId}', ${saleId ? `'${saleId}'` : 'null'})">Salvar Cota</button>
-      <button class="btn" onclick="openSaleModal('${leadId}')">Voltar para Lista</button>
+      <button class="btn primary" onclick="saveSaleRecord(${escJs(leadId)}, ${saleId ? `${escJs(saleId)}` : 'null'})">Salvar Cota</button>
+      <button class="btn" onclick="openSaleModal(${escJs(leadId)})">Voltar para Lista</button>
     </div>
   `);
 }
@@ -12915,8 +12944,8 @@ function openSaleFormDireto(saleId){
       <div class="field" style="flex:1"><label>Grupo</label><input id="vdGrupo" value="${esc(s.grupo||'')}"></div>
       <div class="field" style="flex:1"><label>Cota (1 a 10.000)</label><input type="number" min="1" max="10000" id="vdCota" value="${esc(s.cota||'')}"></div>
     </div>
-    <div class="field"><label>Valor / Crédito (R$)</label><input type="number" step="0.01" id="vdValor" value="${s.valor||''}"></div>
-    <div class="field"><label>Data da Venda</label><input type="date" id="vdData" value="${s.date ? s.date.slice(0,10) : new Date().toISOString().slice(0,10)}"></div>
+    <div class="field"><label>Valor / Crédito (R$)</label><input type="number" step="0.01" id="vdValor" value="${esc(s.valor||'')}"></div>
+    <div class="field"><label>Data da Venda</label><input type="date" id="vdData" value="${s.date ? esc(s.date.slice(0,10)) : new Date().toISOString().slice(0,10)}"></div>
     <label style="display:flex;align-items:center;gap:8px;cursor:pointer;margin:10px 0;padding:8px;background:#eff6ff;border-radius:8px">
       <input type="checkbox" id="vdSeguroPrestamista" ${s.seguroPrestamista?'checked':''} style="width:auto;transform:scale(1.2)">
       <span style="font-weight:700;color:var(--blue,#2563eb)">🛡️ Cota vendida com Seguro Prestamista</span>
@@ -12926,8 +12955,8 @@ function openSaleFormDireto(saleId){
       <span style="font-weight:700;color:var(--cancelada)">⚫ Marcar esta venda como CANCELADA</span>
     </label>
     <div class="row">
-      <button class="btn primary" onclick="salvarSaleFormDireto('${s.id}')">Salvar Alterações</button>
-      <button class="btn danger" onclick="excluirVendaConsultor('${s.id}')">🗑️ Excluir Venda</button>
+      <button class="btn primary" onclick="salvarSaleFormDireto(${escJs(s.id)})">Salvar Alterações</button>
+      <button class="btn danger" onclick="excluirVendaConsultor(${escJs(s.id)})">🗑️ Excluir Venda</button>
     </div>
   `);
   toggleVdModalidade();
@@ -13138,7 +13167,7 @@ function renderClientesMes(vendas){
     const abre = lead && typeof openLead === 'function' && (typeof canUserAccessLead !== 'function' || canUserAccessLead(lead));
     const outros = [...c.consultores].filter(n => n !== eu);
     const info = [[...c.segmentos].join(', ') || 'Consórcio', c.cotas + ' cota' + (c.cotas === 1 ? '' : 's'), outros.length ? 'por ' + outros.join(', ') : ''].filter(Boolean).join(' · ');
-    return `<div class="cm-linha${abre ? ' clicavel' : ''}"${abre ? ` onclick="openLead('${esc(c.leadId)}')" title="Abrir o cadastro do cliente"` : ''}>
+    return `<div class="cm-linha${abre ? ' clicavel' : ''}"${abre ? ` onclick="openLead(${escJs(c.leadId || '')})" title="Abrir o cadastro do cliente"` : ''}>
       <div class="cm-nome">${esc(c.nome)}</div><div class="cm-valor">${moeda(c.valor)}</div>
       <div class="cm-info">${esc(info)}</div><div class="cm-data">${c.data.toLocaleDateString('pt-BR')}</div></div>`;
   }).join('') : '<div class="cm-vazio">Nenhuma venda lançada neste mês. Toque numa barrinha para ver outro mês, ou use ‹ › para trocar de ano.</div>';
@@ -13293,11 +13322,11 @@ function renderDashboard(){
   document.getElementById('salesDetailTable').innerHTML = detVendas.slice(0, limiteLinhas()).map(s => `
     <tr>
       <td>${s.date ? new Date(s.date).toLocaleDateString('pt-BR') : '-'}</td>
-      <td><b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead('${s.leadId||''}')">${esc(s.lead)}</b></td>
-      <td><span class="badge b-blue" style="cursor:pointer" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor('${esc(s.responsavel)}')">${hierFotoPorNome(s.responsavel, 18)}${esc(s.responsavel)}</span></td>
+      <td><b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead(${escJs(s.leadId||'')})">${esc(s.lead)}</b></td>
+      <td><span class="badge b-blue" style="cursor:pointer" title="Abrir cadastro do vendedor" onclick="abrirCadastroVendedor(${escJs(s.responsavel || '')})">${hierFotoPorNome(s.responsavel, 18)}${esc(s.responsavel)}</span></td>
       <td><span class="badge ${s.segmento==='Imóvel'?'b-red':s.segmento==='Veículo'?'b-blue':s.segmento==='Bens móveis'?'b-orange':'b-green'}">${esc(s.segmento)}</span></td>
-      <td><b>${s.modalidadeParcela||'50%'}</b></td>
-      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">Grp ${esc(s.grupo)} | Cota ${esc(s.cota)} ${s.contemplada?'[⭐]':''}</td>
+      <td><b>${esc(s.modalidadeParcela||'50%')}</b></td>
+      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda(${escJs(s.id)})">Grp ${esc(s.grupo)} | Cota ${esc(s.cota)} ${s.contemplada?'[⭐]':''}</td>
       <td style="color:${s.cancelada?'var(--muted)':'var(--green)'};font-weight:bold">${Number(s.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
       <td>${s.cancelada?'<span class="badge b-cancelada">Cancelada</span>':'<span class="badge b-green">Ativa</span>'}</td>
     </tr>`).join('') + (detVendas.length > limiteLinhas() ? hierNotaLimite(detVendas.length, 8, 'Escolha um período menor ou um consultor para ver as outras vendas.') : '') || '<tr><td colspan="8"><div class="empty-state"><span class="emoji">🏆</span>Nenhuma cota registrada no período.</div></td></tr>';
@@ -13482,7 +13511,7 @@ function buildEventItemHtml(m, opts){
   const time = m.date ? new Date(m.date).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : '--:--';
   const commentBadge = (m.comments && m.comments.length > 0) ? ` 💬${m.comments.length}` : '';
   const color = corEventoAgenda(m);
-  return `<div class="event-item ${isDone?'done':'active'}" style="--evt-color:${color}" onclick="openEventActionModal('${m.id}','meeting')" title="${esc(m.lead)}${opts.showDate?(' — '+new Date(m.date).toLocaleDateString('pt-BR')):''}">
+  return `<div class="event-item ${isDone?'done':'active'}" style="--evt-color:${color}" onclick="openEventActionModal(${escJs(m.id)},'meeting')" title="${esc(m.lead)}${opts.showDate?(' — '+new Date(m.date).toLocaleDateString('pt-BR')):''}">
     <span class="evt-time">${m.tipo === 'followup' && !m.reuniao ? '📞' : (m.modo === 'presencial' || m.reuniao === 'presencial') ? '📍' : '📹'} ${time}</span><span class="evt-name">${esc(m.lead)}${commentBadge}</span>
   </div>`;
 }
@@ -13658,11 +13687,11 @@ function agendaClienteHtml(item, leadObj){
   const origem = leadObj.origem || 'Indicação';
   const origemTxt = origem === 'Indicação' ? (leadObj.indicador ? 'Indicação de ' + leadObj.indicador : 'Indicação') : origem;
   const origemIc = origem === 'Indicação' ? '🤝' : '🏷️';
-  return `👤 <span class="ag-cliente" title="Abrir o cadastro do cliente" onclick="abrirCadastroDaAgenda('${leadObj.id}')">${esc(item.lead)}</span>` +
+  return `👤 <span class="ag-cliente" title="Abrir o cadastro do cliente" onclick="abrirCadastroDaAgenda(${escJs(leadObj.id)})">${esc(item.lead)}</span>` +
     `<span class="ag-origem" title="Origem do lead">${origemIc} ${esc(origemTxt)}</span>` +
     (tel ? `<span class="ag-tel">📞 <a href="tel:${digitos}" title="Ligar">${esc(tel)}</a>${linkWhatsAppTel(leadObj.tel)}</span>`
          : '<span class="ag-tel sem">sem telefone no cadastro</span>') +
-    (item && item.id ? `<span class="ag-nota" onclick="aprNotaDaAgenda('${leadObj.id}','${item.id}')" title="Escrever à mão para este cliente (ou abrir as notas dele)">✍️ Nota</span>` : '');
+    (item && item.id ? `<span class="ag-nota" onclick="aprNotaDaAgenda(${escJs(leadObj.id)},${escJs(item.id)})" title="Escrever à mão para este cliente (ou abrir as notas dele)">✍️ Nota</span>` : '');
 }
 function abrirCadastroDaAgenda(leadId){
   window.__muralContexto = null;
@@ -13683,19 +13712,19 @@ function openFollowActionModal(item, opts){
       <p style="margin:2px 0"><b>Situação:</b> ${isDone ? '✔ Encerrado' : '🟣 Em aberto — precisa de atenção'}</p>
       <div style="margin-top:8px;white-space:pre-wrap;color:#1e293b;font-size:13.5px">${esc(comentario ? comentario.text : (item.obj || ''))}</div>
       ${!isDone ? `<div class="rr-tipo"><span>Na agenda vai como:</span>
-        <button type="button" class="${!item.reuniao ? 'on' : ''}" onclick="rrMudarTipo('${item.id}','retorno')">📞 Retorno</button>
-        <button type="button" class="${item.reuniao === 'online' ? 'on' : ''}" onclick="rrMudarTipo('${item.id}','online')">📹 Reunião online</button>
-        <button type="button" class="${item.reuniao === 'presencial' ? 'on' : ''}" onclick="rrMudarTipo('${item.id}','presencial')">📍 Reunião presencial</button></div>
-        ${item.reuniao === 'presencial' ? `<div class="rr-local"><input id="rrLocal" value="${esc(item.local || '')}" placeholder="Local da reunião (endereço)"><button type="button" class="btn" onclick="rrSalvarLocal('${item.id}')">Salvar local</button>${item.local ? `<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.local)}" target="_blank" rel="noopener" style="text-decoration:none">🗺️ Mapa</a>` : ''}</div>` : ''}` : ''}
+        <button type="button" class="${!item.reuniao ? 'on' : ''}" onclick="rrMudarTipo(${escJs(item.id)},'retorno')">📞 Retorno</button>
+        <button type="button" class="${item.reuniao === 'online' ? 'on' : ''}" onclick="rrMudarTipo(${escJs(item.id)},'online')">📹 Reunião online</button>
+        <button type="button" class="${item.reuniao === 'presencial' ? 'on' : ''}" onclick="rrMudarTipo(${escJs(item.id)},'presencial')">📍 Reunião presencial</button></div>
+        ${item.reuniao === 'presencial' ? `<div class="rr-local"><input id="rrLocal" value="${esc(item.local || '')}" placeholder="Local da reunião (endereço)"><button type="button" class="btn" onclick="rrSalvarLocal(${escJs(item.id)})">Salvar local</button>${item.local ? `<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.local)}" target="_blank" rel="noopener" style="text-decoration:none">🗺️ Mapa</a>` : ''}</div>` : ''}` : ''}
       <div class="row ag-acoes" style="gap:8px;flex-wrap:wrap;margin-top:10px">
-        ${leadObj && comentario ? `<button class="btn blue" onclick="reabrirMural('${leadObj.id}', {replyTo:'${comentario.id}'})">↩️ Responder e marcar retorno</button>` : ''}
-        ${!isDone ? `<button class="btn green" onclick="closeMeetingAction('${item.id}')">✅ Encerrar</button>` : `<button class="btn" onclick="reopenMeetingAction('${item.id}')">↩️ Reabrir</button>`}
-        ${leadObj && leadObj.tel ? `<button class="btn green" onclick="abrirMensagensProntas('${leadObj.id}')">📲 WhatsApp</button>` : ''}
-        ${!isDone && leadObj && item.reuniao === 'presencial' ? `<button class="btn" onclick="rrAbrirConvite('${item.id}', window.open('', '_blank'))" title="Manda o convite da reunião presencial pelo WhatsApp">📍 Enviar convite</button>` : ''}
-        ${!isDone && leadObj && item.reuniao !== 'presencial' ? `<button class="btn" onclick="followEnviarMeet('${item.id}', window.open('', '_blank'))" title="${item.meetUrl ? 'Manda o convite com o link do Meet pelo WhatsApp' : 'Cria o link do Google Meet e manda o convite pelo WhatsApp'}">📹 ${item.meetUrl ? 'Enviar link do Meet' : 'Criar Meet e enviar'}</button>` : ''}
-        ${item.meetUrl ? `<button class="btn blue" onclick="window.open('${esc(item.meetUrl)}','_blank')">🎥 Entrar no Meet</button>` : ''}
-        <button class="btn" onclick="openRescheduleModal('${item.id}')">🔄 Mudar data</button>
-        <button class="btn danger" onclick="deleteEventAction('${item.id}')">🗑️ Excluir</button>
+        ${leadObj && comentario ? `<button class="btn blue" onclick="reabrirMural(${escJs(leadObj.id)}, {replyTo:${escJs(comentario.id)}})">↩️ Responder e marcar retorno</button>` : ''}
+        ${!isDone ? `<button class="btn green" onclick="closeMeetingAction(${escJs(item.id)})">✅ Encerrar</button>` : `<button class="btn" onclick="reopenMeetingAction(${escJs(item.id)})">↩️ Reabrir</button>`}
+        ${leadObj && leadObj.tel ? `<button class="btn green" onclick="abrirMensagensProntas(${escJs(leadObj.id)})">📲 WhatsApp</button>` : ''}
+        ${!isDone && leadObj && item.reuniao === 'presencial' ? `<button class="btn" onclick="rrAbrirConvite(${escJs(item.id)}, window.open('', '_blank'))" title="Manda o convite da reunião presencial pelo WhatsApp">📍 Enviar convite</button>` : ''}
+        ${!isDone && leadObj && item.reuniao !== 'presencial' ? `<button class="btn" onclick="followEnviarMeet(${escJs(item.id)}, window.open('', '_blank'))" title="${item.meetUrl ? 'Manda o convite com o link do Meet pelo WhatsApp' : 'Cria o link do Google Meet e manda o convite pelo WhatsApp'}">📹 ${item.meetUrl ? 'Enviar link do Meet' : 'Criar Meet e enviar'}</button>` : ''}
+        ${item.meetUrl ? `<button class="btn blue" onclick="window.open(${escJs(linkHttp(item.meetUrl))},'_blank')">🎥 Entrar no Meet</button>` : ''}
+        <button class="btn" onclick="openRescheduleModal(${escJs(item.id)})">🔄 Mudar data</button>
+        <button class="btn danger" onclick="deleteEventAction(${escJs(item.id)})">🗑️ Excluir</button>
       </div>
     </div>
     ${leadObj ? `<div style="border-top:1px solid var(--line);padding-top:10px">
@@ -13714,7 +13743,7 @@ function openEventActionModal(id, type, opts){
 
   const isDone = item.status === 'Encerrado';
   const leadObj = (item.leadId && db.leads.find(l => l.id === item.leadId)) || db.leads.find(l=>(l.nome||'').toLowerCase() === (item.lead||'').toLowerCase()) || leadPorNomeAproximado(item.lead);
-  const meetUrl = item.meetUrl || '';
+  const meetUrl = linkHttp(item.meetUrl);
   // Comentários antigos que ficaram presos só na reunião (antes de irem para o lead): só leitura
   const legadoHtml = (item.comments||[]).map(c=>`
     <div class="comment-box" style="opacity:.8">
@@ -13749,12 +13778,12 @@ function openEventActionModal(id, type, opts){
         ${item.modo === 'presencial' ? `<small style="color:var(--blue);font-weight:700">📍 Reunião presencial:</small>
         <div style="font-size:13px;font-weight:700;margin-bottom:6px">${esc(item.local || 'Local a combinar')}</div>` : `<small style="color:var(--blue);font-weight:700">Google Meet:</small>
         <div style="font-size:13px;font-weight:700;margin-bottom:6px">
-          ${meetUrl ? `<a href="${meetUrl}" target="_blank" style="color:var(--blue)">${meetUrl}</a>` : 'Nenhuma sala gerada'}
+          ${meetUrl ? `<a href="${esc(meetUrl)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(meetUrl)}</a>` : 'Nenhuma sala gerada'}
         </div>`}
         <div class="row ag-acoes">
-          ${item.modo === 'presencial' ? (item.local ? `<a class="btn blue" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.local)}" target="_blank" rel="noopener" style="text-decoration:none">🗺️ Ver no mapa</a>` : '') : meetUrl ? `<button class="btn blue" onclick="window.open('${meetUrl}','_blank')">📹 Entrar</button>` : `<button class="btn purple" onclick="generateGoogleMeetForExistingMeeting('${item.id}')">✨ Gerar Meet</button>`}
-          <button class="btn green" onclick="rpEnviarConvite('${item.id}')">📲 Convite</button>${leadObj && leadObj.tel ? `<button class="btn green" onclick="abrirMensagensProntas('${leadObj.id}')">💬 Mensagens</button>` : ''}
-          <a href="${gCalUrl}" target="_blank" class="btn purple" style="text-decoration:none">📅 Google Agenda</a>
+          ${item.modo === 'presencial' ? (item.local ? `<a class="btn blue" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(item.local)}" target="_blank" rel="noopener" style="text-decoration:none">🗺️ Ver no mapa</a>` : '') : meetUrl ? `<button class="btn blue" onclick="window.open(${escJs(meetUrl)},'_blank')">📹 Entrar</button>` : `<button class="btn purple" onclick="generateGoogleMeetForExistingMeeting(${escJs(item.id)})">✨ Gerar Meet</button>`}
+          <button class="btn green" onclick="rpEnviarConvite(${escJs(item.id)})">📲 Convite</button>${leadObj && leadObj.tel ? `<button class="btn green" onclick="abrirMensagensProntas(${escJs(leadObj.id)})">💬 Mensagens</button>` : ''}
+          <a href="${esc(gCalUrl)}" target="_blank" class="btn purple" style="text-decoration:none">📅 Google Agenda</a>
         </div>
       </div>
     </div>
@@ -13767,13 +13796,13 @@ function openEventActionModal(id, type, opts){
       <small class="muted">Histórico completo do cliente — junta os comentários lançados aqui na Agenda com os do cadastro do Lead, pra ficar fácil lembrar em que pé está.</small>
       <div style="margin:10px 0;max-height:220px;overflow-y:auto">${commentsList}</div>
       <div class="field"><label>Novo Comentário</label><textarea id="newMeetingCommentText" placeholder="Ex: cliente pediu pra retornar semana que vem..." style="min-height:70px"></textarea></div>
-      <button class="btn primary" onclick="addMeetingComment('${id}')">➕ Adicionar Comentário</button>
+      <button class="btn primary" onclick="addMeetingComment(${escJs(id)})">➕ Adicionar Comentário</button>
     </div>`}
     <div class="row ag-acoes" style="justify-content:space-between;margin-top:14px">
-      <div class="row ag-acoes"><button class="btn primary" onclick="openEditMeetingModal('${id}')">✏️ Editar</button><button class="btn" onclick="openRescheduleModal('${id}')">🔄 Reagendar</button></div>
+      <div class="row ag-acoes"><button class="btn primary" onclick="openEditMeetingModal(${escJs(id)})">✏️ Editar</button><button class="btn" onclick="openRescheduleModal(${escJs(id)})">🔄 Reagendar</button></div>
       <div class="row ag-acoes">
-        ${!isDone ? `<button class="btn green" onclick="closeMeetingAction('${id}')">✅ Encerrar</button>` : `<button class="btn" onclick="reopenMeetingAction('${id}')">↩️ Reabrir</button>`}
-        <button class="btn danger" onclick="deleteEventAction('${id}')">🗑️ Excluir</button>
+        ${!isDone ? `<button class="btn green" onclick="closeMeetingAction(${escJs(id)})">✅ Encerrar</button>` : `<button class="btn" onclick="reopenMeetingAction(${escJs(id)})">↩️ Reabrir</button>`}
+        <button class="btn danger" onclick="deleteEventAction(${escJs(id)})">🗑️ Excluir</button>
       </div>
     </div>
   `);
@@ -13848,11 +13877,11 @@ function openRescheduleModal(id){
   openModal(`
     <div class="between"><h2>Reagendar</h2><button class="btn" onclick="closeModal()">✕</button></div>
     <div class="field"><label>Lead</label><input value="${esc(item.lead)}" disabled></div>
-    <div class="field"><label>Nova Data</label><input type="datetime-local" id="newDateVal" value="${item.date||''}"></div>
+    <div class="field"><label>Nova Data</label><input type="datetime-local" id="newDateVal" value="${esc(item.date||'')}"></div>
     <div class="field"><label>Cor do Evento na Agenda</label>
-      <input type="color" id="newColorVal" value="${item.color || DEFAULT_EVENT_COLOR}" style="width:46px;height:34px;padding:2px;cursor:pointer">
+      <input type="color" id="newColorVal" value="${esc(item.color) || DEFAULT_EVENT_COLOR}" style="width:46px;height:34px;padding:2px;cursor:pointer">
     </div>
-    <button class="btn primary" onclick="saveReschedule('${id}')">Confirmar</button>
+    <button class="btn primary" onclick="saveReschedule(${escJs(id)})">Confirmar</button>
   `);
 }
 
@@ -13869,7 +13898,7 @@ function openEditMeetingModal(id){
   const resps = usersList.filter(u => u.nome === item.responsavel || ((MODO_HIERARQUIA && !hierDonoVeTudo()) ? u.id === currentUser.id : (canSeeAllAgenda || subNames.includes(u.nome))));
   const temResp = resps.some(u => u.nome === item.responsavel);
   openModal(`
-    <div class="between"><h2>✏️ Editar Agendamento</h2><button class="btn" onclick="openEventActionModal('${id}','meeting')">✕</button></div>
+    <div class="between"><h2>✏️ Editar Agendamento</h2><button class="btn" onclick="openEventActionModal(${escJs(id)},'meeting')">✕</button></div>
     <div class="field"><label>Lead</label><select id="emLead">${nomesLeads.map(n => `<option value="${esc(n)}" ${n === item.lead ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div class="field"><label>Responsável</label>
       <select id="emResp">${!temResp && item.responsavel ? `<option value="${esc(item.responsavel)}" selected>${esc(item.responsavel)}</option>` : ''}${resps.map(u => `<option value="${esc(u.nome)}" ${u.nome === item.responsavel ? 'selected' : ''}>${esc(u.nome)} (${esc(u.cargo || '')})</option>`).join('')}</select>
@@ -13888,8 +13917,8 @@ function openEditMeetingModal(id){
       <input type="color" id="emColor" value="${esc(item.color || DEFAULT_EVENT_COLOR)}" style="width:46px;height:34px;padding:2px;cursor:pointer">
     </div>
     <div class="row" style="justify-content:space-between">
-      <button class="btn" onclick="openEventActionModal('${id}','meeting')">Cancelar</button>
-      <button class="btn primary" id="btnSalvarEdicaoReuniao" onclick="saveEditMeeting('${id}')">💾 Salvar alterações</button>
+      <button class="btn" onclick="openEventActionModal(${escJs(id)},'meeting')">Cancelar</button>
+      <button class="btn primary" id="btnSalvarEdicaoReuniao" onclick="saveEditMeeting(${escJs(id)})">💾 Salvar alterações</button>
     </div>
   `);
 }
@@ -14004,14 +14033,14 @@ function renderScripts(){
   const filter = document.getElementById('scriptFilter');
   if(filter){
     const curr = filter.value;
-    filter.innerHTML = '<option value="all">Todos os Segmentos</option>' + db.scripts.map(s=>`<option value="${s.id}" ${curr===s.id?'selected':''}>${esc(s.title)}</option>`).join('');
+    filter.innerHTML = '<option value="all">Todos os Segmentos</option>' + db.scripts.map(s=>`<option value="${esc(s.id)}" ${curr===s.id?'selected':''}>${esc(s.title)}</option>`).join('');
   }
   const val = filter ? filter.value : 'all';
   const container = document.getElementById('scriptContainer');
   if(container){
     container.innerHTML = db.scripts.filter(s=>val==='all'||s.id===val).map(s=>`
       <details class="script-card scr-dobra" data-id="${esc(s.id)}" ${val !== 'all' || (window.scrAbertos && window.scrAbertos.has(s.id)) ? 'open' : ''} ontoggle="scrLembrar(this)">
-        <summary><h4><span class="scr-seta" aria-hidden="true">▸</span><span class="scr-tit">${esc(s.title)}</span><span class="edit-badge" onclick="event.preventDefault(); event.stopPropagation(); openEditScriptModal('${s.id}')">✏️ Editar</span></h4></summary>
+        <summary><h4><span class="scr-seta" aria-hidden="true">▸</span><span class="scr-tit">${esc(s.title)}</span><span class="edit-badge" onclick="event.preventDefault(); event.stopPropagation(); openEditScriptModal(${escJs(s.id)})">✏️ Editar</span></h4></summary>
         <div class="script-box">${esc(s.script)}</div>
         <div class="script-gancho"><b>💡 Gancho:</b> ${esc(s.gancho)}</div>
       </details>`).join('');
@@ -14030,7 +14059,7 @@ function openEditScriptModal(id){
     <div class="field"><label>Título</label><input id="seTitle" value="${esc(s.title)}"></div>
     <div class="field"><label>Roteiro</label><textarea id="seScript" style="min-height:120px">${esc(s.script)}</textarea></div>
     <div class="field"><label>Gancho</label><input id="seGancho" value="${esc(s.gancho)}"></div>
-    <button class="btn primary" onclick="saveScriptEdit('${s.id}')">Salvar</button>
+    <button class="btn primary" onclick="saveScriptEdit(${escJs(s.id)})">Salvar</button>
   `);
 }
 function saveScriptEdit(id){
@@ -14152,6 +14181,27 @@ function exportData(){
   a.download = `backup_${BACKUP_FILE_PREFIX}_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
 }
+// Confere um backup antes de usar: formato certo e códigos (ids) sem caracteres de programação
+function backupValido(data){
+  const obj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!obj(data)) return false;
+  const d = data.db || data;
+  if (!obj(d) || !(Array.isArray(d.leads) || Array.isArray(d.sales))) return false;
+  const listas = [d.leads, d.sales, d.followups, d.meetings, d.scripts, data.usersList, data.notifications, data.infoPosts];
+  if (listas.some(l => l && (!Array.isArray(l) || l.some(x => !obj(x))))) return false;
+  if (Array.isArray(data.usersList) && data.usersList.some(u => !u.id || typeof u.email !== 'string')) return false;
+  const idOk = v => typeof v !== 'string' || (v.length <= 200 && !/[<>"'`\\]/.test(v));
+  const pilha = [data];
+  while (pilha.length) {
+    const o = pilha.pop();
+    if (Array.isArray(o)) { o.forEach(x => { if (x && typeof x === 'object') pilha.push(x); }); continue; }
+    for (const k of Object.keys(o)) {
+      if ((k === 'id' || /Id$/.test(k)) && !idOk(o[k])) return false;
+      if (o[k] && typeof o[k] === 'object') pilha.push(o[k]);
+    }
+  }
+  return true;
+}
 function importData(e){
   const file = e.target.files[0];
   if(!file) return;
@@ -14159,6 +14209,7 @@ function importData(e){
   reader.onload = (evt)=>{
     try{
       const data = JSON.parse(evt.target.result);
+      if(!backupValido(data)) throw new Error('formato');
       if(data.db) db = data.db; else db = data;
       if(!db.leads) db.leads = [];
       if(!db.sales) db.sales = [];
@@ -14212,6 +14263,11 @@ function importarMesclado(e){
   reader.onload = (evt) => {
     try{
       const data = JSON.parse(evt.target.result);
+      if(!backupValido(data)){
+        alert('Não encontrei dados de leads/vendas nesse arquivo. Confira se é um backup exportado por este CRM (ou por uma cópia dele).');
+        e.target.value = '';
+        return;
+      }
       const dbImportado = data.db || data;
       if(!dbImportado || !Array.isArray(dbImportado.leads)){
         alert('Não encontrei dados de leads/vendas nesse arquivo. Confira se é um backup exportado por este CRM (ou por uma cópia dele).');
@@ -14336,9 +14392,9 @@ function renderBackupsImportados(){
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-bottom:1px solid #f1f5f9">
           <div style="font-size:13px">
             <b>${esc(b.nomeArquivo||'backup.json')}</b><br>
-            <span class="muted">${new Date(b.importadoEm).toLocaleString('pt-BR')} · ${b.leads||0} lead(s), ${b.vendas||0} venda(s)${b.usuarios?`, ${b.usuarios} consultor(es)`:''}</span>
+            <span class="muted">${new Date(b.importadoEm).toLocaleString('pt-BR')} · ${esc(String(b.leads||0))} lead(s), ${esc(String(b.vendas||0))} venda(s)${b.usuarios?`, ${esc(String(b.usuarios))} consultor(es)`:''}</span>
           </div>
-          <button class="btn danger" style="font-size:11px" onclick="removerBackupImportado('${b.id}')">↩️ Desfazer</button>
+          <button class="btn danger" style="font-size:11px" onclick="removerBackupImportado(${escJs(b.id)})">↩️ Desfazer</button>
         </div>
       `).join('')}
     </div>
@@ -14510,10 +14566,10 @@ function renderCardsSimulacao(cards) {
       ${c.prazoApos != null && !c.quitado && c.prazoApos < (c.prazoOriginal ? Math.min(c.prazoAtual, c.prazoOriginal) : c.prazoAtual) - c.mesContemplacao ? `<div class="sim-card-field"><span class="lbl">Prazo após contemplação</span><span class="val">${c.prazoApos} meses</span></div>` : ''}
 
       <div class="sim-card-actions">
-        <button class="sim-card-btn sim-card-btn-primary" onclick="abrirSeletorFundoPublicidade('${c.key}','baixar')">📢 Criar publicidade</button>
-        <button class="sim-card-btn sim-card-btn-secondary" onclick="abrirSeletorFundoPublicidade('${c.key}','whatsapp')">📲 Enviar por WhatsApp</button>
+        <button class="sim-card-btn sim-card-btn-primary" onclick="abrirSeletorFundoPublicidade(${escJs(c.key)},'baixar')">📢 Criar publicidade</button>
+        <button class="sim-card-btn sim-card-btn-secondary" onclick="abrirSeletorFundoPublicidade(${escJs(c.key)},'whatsapp')">📲 Enviar por WhatsApp</button>
         <button class="sim-card-btn sim-card-btn-tertiary" onclick="gerarProposta('pdf')">📄 Gerar proposta</button>
-        <button class="sim-card-btn sim-card-btn-tertiary" onclick="abrirMaisInfoSimulacao('${c.key}')">ℹ️ Mais informações</button>
+        <button class="sim-card-btn sim-card-btn-tertiary" onclick="abrirMaisInfoSimulacao(${escJs(c.key)})">ℹ️ Mais informações</button>
       </div>
     </div>
   `).join('');
@@ -14542,7 +14598,7 @@ function abrirMaisInfoSimulacao(key) {
     </div>
     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
       <button class="btn" onclick="closeModal()">Fechar</button>
-      <button class="btn red" onclick="abrirDemonstracaoParcelas('${key}')">📅 Demonstrar parcelas</button>
+      <button class="btn red" onclick="abrirDemonstracaoParcelas(${escJs(key)})">📅 Demonstrar parcelas</button>
     </div>
   `;
   openModal(html);
@@ -14610,7 +14666,7 @@ function abrirDemonstracaoParcelas(key) {
   const html = `
     <div class="between">
       <div>
-        <button class="btn" style="font-size:11px" onclick="abrirMaisInfoSimulacao('${key}')">← Voltar para informações</button>
+        <button class="btn" style="font-size:11px" onclick="abrirMaisInfoSimulacao(${escJs(key)})">← Voltar para informações</button>
         <h3 style="margin:10px 0 0">Demonstração de parcelas</h3>
         <small class="muted">${c.nome} — Plano atual</small>
       </div>
@@ -15166,16 +15222,16 @@ function cartaoConsultorExport(checkboxId) {
   if (chk && !chk.checked) return '';
   const c = dadosConsultorExport();
   const fotoHtml = c.avatar
-    ? `<img src="${c.avatar}" crossorigin="anonymous" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #fff;">`
-    : `<div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#fff;">${(c.nome||'C').charAt(0).toUpperCase()}</div>`;
+    ? `<img src="${srcSeguro(c.avatar)}" crossorigin="anonymous" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid #fff;">`
+    : `<div style="width:52px;height:52px;border-radius:50%;background:rgba(255,255,255,0.25);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px;color:#fff;">${esc((c.nome||'C').charAt(0).toUpperCase())}</div>`;
   return `
     <div style="background:var(--red,#d71920);border-radius:12px;padding:16px;color:#fff;display:flex;align-items:center;gap:12px;">
       ${fotoHtml}
       <div style="flex:1;min-width:0;">
-        <div style="font-weight:800;font-size:14px;line-height:1.3;">${c.nome || 'Consultor(a)'}</div>
-        <div style="font-size:11px;opacity:0.9;margin-bottom:4px;">${c.cargo}</div>
-        ${c.tel ? `<div style="font-size:11px;">📱 ${c.tel}</div>` : ''}
-        ${c.email ? `<div style="font-size:11px;word-break:break-all;">✉️ ${c.email}</div>` : ''}
+        <div style="font-weight:800;font-size:14px;line-height:1.3;">${esc(c.nome || 'Consultor(a)')}</div>
+        <div style="font-size:11px;opacity:0.9;margin-bottom:4px;">${esc(c.cargo)}</div>
+        ${c.tel ? `<div style="font-size:11px;">📱 ${esc(c.tel)}</div>` : ''}
+        ${c.email ? `<div style="font-size:11px;word-break:break-all;">✉️ ${esc(c.email)}</div>` : ''}
       </div>
     </div>`;
 }
@@ -15226,8 +15282,8 @@ function montarHtmlProposta() {
             <div style="font-size:11px;">Crédito contratado</div>
             <div style="font-size:22px;font-weight:800;">${fmtBRExport(sim.credito)}</div>
           </div>
-          ${manual.vagas ? `<div style="margin-top:10px;font-size:12px;font-weight:700;color:#334155;text-align:center;">${manual.vagas}</div>` : ''}
-          ${manual.observacao ? `<div style="margin-top:6px;font-size:13px;font-weight:800;color:var(--red,#d71920);text-align:center;">${manual.observacao}</div>` : ''}
+          ${manual.vagas ? `<div style="margin-top:10px;font-size:12px;font-weight:700;color:#334155;text-align:center;">${esc(manual.vagas)}</div>` : ''}
+          ${manual.observacao ? `<div style="margin-top:6px;font-size:13px;font-weight:800;color:var(--red,#d71920);text-align:center;">${esc(manual.observacao)}</div>` : ''}
           <div style="margin-top:14px;font-size:11px;color:#475569;line-height:1.7;">
             <b>Informações importantes:</b><br>
             • Simulação sem consulta ao SCPC/SERASA<br>
@@ -15291,7 +15347,7 @@ function abrirSeletorFundoPublicidade(cardKey, acao) {
   if (!ultimaSimulacao || !ultimaSimulacao.credito) calcularSimulacao();
   const modalidadeAtual = ultimaSimulacao.modalidade;
   const itensHtml = PUB_FUNDOS_LIBRARY.map(f => `
-    <div onclick="escolherFundoPublicidade('${cardKey}','${acao}','${f.id}')"
+    <div onclick="escolherFundoPublicidade(${escJs(cardKey)},'${acao}','${f.id}')"
          style="cursor:pointer;border-radius:10px;overflow:hidden;position:relative;border:3px solid ${f.modalidade === modalidadeAtual ? 'var(--red, #d71920)' : '#e5e7eb'};">
       <img src="${f.src}" style="width:100%;height:92px;object-fit:cover;display:block;">
       <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(15,23,42,0.72);color:#fff;font-size:11px;padding:5px 7px;">${f.label}</div>
@@ -15348,7 +15404,7 @@ function montarHtmlPublicidade(cardKey, fundoSrc) {
       <div style="flex:1 1 0%;"></div>
 
       <div>
-        ${manual.vagas ? `<div style="display:inline-block;background:var(--red,#d71920);color:#fff;font-weight:800;font-size:17px;padding:9px 18px;border-radius:8px;margin-bottom:22px;">${manual.vagas}</div>` : ''}
+        ${manual.vagas ? `<div style="display:inline-block;background:var(--red,#d71920);color:#fff;font-weight:800;font-size:17px;padding:9px 18px;border-radius:8px;margin-bottom:22px;">${esc(manual.vagas)}</div>` : ''}
 
         <div style="font-size:27px;font-weight:800;line-height:1.35;text-shadow:0 2px 10px rgba(0,0,0,0.4);">
           Realize seu planejamento com o<br>
@@ -15361,7 +15417,7 @@ function montarHtmlPublicidade(cardKey, fundoSrc) {
         <div style="margin-top:26px;display:inline-block;background:var(--red,#d71920);border-radius:14px;padding:18px 26px;color:#fff;font-size:30px;font-weight:800;box-shadow:0 6px 18px rgba(0,0,0,0.35);">${fmtBRExport(parcelaMostrar)} /mês</div>
         <div style="margin-top:8px;font-size:12px;color:#e2e8f0;text-shadow:0 1px 4px rgba(0,0,0,0.5);">parcela ${pct}%</div>
 
-        ${manual.observacao ? `<div style="clear:both;margin-top:20px;font-size:16px;font-weight:800;color:#fff;background:#7a1216;border:1px solid #ff5a5f;width:fit-content;padding:8px 16px;border-radius:8px;">${manual.observacao}</div>` : ''}
+        ${manual.observacao ? `<div style="clear:both;margin-top:20px;font-size:16px;font-weight:800;color:#fff;background:#7a1216;border:1px solid #ff5a5f;width:fit-content;padding:8px 16px;border-radius:8px;">${esc(manual.observacao)}</div>` : ''}
 
         <div style="font-size:11px;color:#e2e8f0;margin-top:26px;line-height:1.6;text-shadow:0 1px 4px rgba(0,0,0,0.6);">
           *Reajuste anual pelo ${sim.indiceReajuste}: crédito até a contemplação; depois, só a parcela. Prazo: ${sim.prazo} meses.<br>
@@ -15384,7 +15440,7 @@ function montarHtmlPublicidade(cardKey, fundoSrc) {
 // dados e um bloco de destaque no final — pra manter as 4 peças visualmente
 // no mesmo padrão da Proposta/Publicidade/Comparativo, sem duplicar HTML.
 function montarCardSimulacao(opts) {
-  const logo = logoHtmlExport(26, null) || `<div style="font-weight:800;font-size:15px;color:#1e293b;">${(brand && brand.title) || 'CRM'}</div>`;
+  const logo = logoHtmlExport(26, null) || `<div style="font-weight:800;font-size:15px;color:#1e293b;">${esc((brand && brand.title) || 'CRM')}</div>`;
   const linhasHtml = (opts.linhas || []).map(l => linhaComparativo(l.label, l.valor)).join('');
   return `
   <div style="width:700px;background:#f4f4f5;font-family:Arial,Helvetica,sans-serif;box-sizing:border-box;padding:28px;">
@@ -16517,13 +16573,13 @@ function injetarAbaGastos() {
     const anoAtivo = anoAtualGastos();
     tabsBox.innerHTML = anos.map(a => {
       const ativo = a === anoAtivo;
-      return `<div onclick="selecionarAnoGastos('${a}')" ondblclick="renomearAnoGastos('${a}')"
+      return `<div onclick="selecionarAnoGastos(${escJs(a)})" ondblclick="renomearAnoGastos(${escJs(a)})"
         title="Clique para abrir · duplo-clique para renomear"
         style="cursor:pointer;user-select:none;padding:8px 18px;border:1px solid #cbd5e1;border-bottom:${ativo ? 'none' : '1px solid #cbd5e1'};
                border-radius:8px 8px 0 0;font-size:13px;font-weight:700;white-space:nowrap;display:flex;align-items:center;gap:8px;
                background:${ativo ? '#fff' : '#f1f5f9'};color:${ativo ? 'var(--red,#0f172a)' : '#64748b'};position:relative;top:${ativo ? '1px' : '0'};z-index:${ativo ? '2' : '1'}">
         📅 ${esc(a)}
-        <span onclick="removerAnoGastos('${a}', event)" title="Remover esta aba" style="font-size:11px;opacity:.6;padding:0 2px">✕</span>
+        <span onclick="removerAnoGastos(${escJs(a)}, event)" title="Remover esta aba" style="font-size:11px;opacity:.6;padding:0 2px">✕</span>
       </div>`;
     }).join('') + `<div onclick="criarNovoAnoGastos()" title="Criar novo ano"
         style="cursor:pointer;user-select:none;padding:8px 14px;border:1px dashed #cbd5e1;border-radius:8px 8px 0 0;
@@ -17498,11 +17554,12 @@ function salvarNovoConsultor() {
     return alert('Já existe um consultor com esse nome.');
   }
 
+  const senhaProvisoria = senhaAleatoria(), usuarioNovo = email || (nome.toLowerCase().replace(/\s+/g, '') + '@crm.local');
   usersList.push({
     id: 'u_' + Date.now(),
     nome: nome,
-    email: email || (nome.toLowerCase().replace(/\s+/g, '') + '@crm.local'),
-    pass: '123456',
+    email: usuarioNovo,
+    pass: senhaProvisoria,
     cargo: 'Consultor em prévia',
     superiorId: MODO_HIERARQUIA ? currentUser.id : null, // entra direto debaixo de quem cadastrou
     loja: MODO_HIERARQUIA ? hierLojaPrincipal(currentUser) : '',
@@ -17511,7 +17568,7 @@ function salvarNovoConsultor() {
     pix: pix
   });
 
-  save(); closeModal(); alert(`Consultor ${nome} cadastrado com sucesso!`);
+  save(); closeModal(); alert(`Consultor ${nome} cadastrado com sucesso!\n\nUsuário: ${usuarioNovo}\nSenha provisória: ${senhaProvisoria}\n\nAnote agora: ela não aparece de novo.`);
 }
 
 const SEGMENTOS_COM_MODALIDADE = ['Imóvel', 'Serviço', 'Bens móveis'];
@@ -17728,12 +17785,12 @@ function renderVendasConsultores() {
           <div style="display:flex;flex-direction:column;gap:3px">
             <input type="month" value="${sc.ymKey}" title="Alterar competência"
                    style="font-size:10px;padding:2px 4px;margin:0;border:${sc.isCustomDate?'1px solid var(--purple)':'1px solid #cbd5e1'};border-radius:4px;background:#fff;text-align:center"
-                   onchange="updateInstallmentDate('${s.id}', ${m}, this.value)">
+                   onchange="updateInstallmentDate(${escJs(s.id)}, ${m}, this.value)">
             <div style="display:flex;align-items:center;gap:4px">
               <input type="number" step="0.01" value="${sc.value.toFixed(2)}" title="Alterar valor"
                      style="font-size:11px;font-weight:700;padding:3px 4px;margin:0;flex:1;min-width:0;text-align:right;border:${sc.isCustomVal?'1px solid var(--purple)':'1px solid #cbd5e1'};border-radius:4px;background:#fff;color:${sc.paid?'#15803d':'#0f172a'}"
-                     onchange="updateInstallmentValue('${s.id}', ${m}, this.value)">
-              <input type="checkbox" class="excel-cell-check" title="${sc.paid?'Paga (clique para desmarcar)':(s.cancelada?'Cancelada':'Marcar como paga')}" ${sc.paid?'checked':''} onchange="toggleMonthPaid('${s.id}', ${m}, this.checked)">
+                     onchange="updateInstallmentValue(${escJs(s.id)}, ${m}, this.value)">
+              <input type="checkbox" class="excel-cell-check" title="${sc.paid?'Paga (clique para desmarcar)':(s.cancelada?'Cancelada':'Marcar como paga')}" ${sc.paid?'checked':''} onchange="toggleMonthPaid(${escJs(s.id)}, ${m}, this.checked)">
             </div>
           </div>
         </td>`;
@@ -17742,15 +17799,15 @@ function renderVendasConsultores() {
     rowsHtml += `<tr>
       <td class="col-fixed">
         <small class="muted">${s.date ? new Date(s.date).toLocaleDateString('pt-BR') : '-'}</small><br>
-        <b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead('${s.leadId||''}')">${esc(s.lead)}</b> ${s.cancelada?'<span class="badge b-cancelada">Cancelada</span>':''}${hierSeloMatricula(s)}
+        <b style="cursor:pointer;text-decoration:underline dotted" title="Abrir cadastro do cliente" onclick="abrirCadastroClientePorLead(${escJs(s.leadId||'')})">${esc(s.lead)}</b> ${s.cancelada?'<span class="badge b-cancelada">Cancelada</span>':''}${hierSeloMatricula(s)}
         ${s.seguroPrestamista?'<span class="badge b-blue" title="Vendida com seguro prestamista">🛡️ Seguro</span>':''}
       </td>
-      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">${esc(s.grupo||'-')}</td>
-      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda('${s.id}')">${esc(s.cota||'-')}</td>
-      <td><input type="number" step="1000" style="width:110px;padding:3px;font-size:11px;font-weight:700;color:${s.cancelada?'var(--muted)':'var(--green)'};text-align:right" value="${s.valor||0}" onchange="updateSaleCredit('${s.id}', this.value)"></td>
+      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda(${escJs(s.id)})">${esc(s.grupo||'-')}</td>
+      <td style="cursor:pointer;text-decoration:underline dotted" title="Editar esta cota" onclick="abrirEdicaoCotaPorVenda(${escJs(s.id)})">${esc(s.cota||'-')}</td>
+      <td><input type="number" step="1000" style="width:110px;padding:3px;font-size:11px;font-weight:700;color:${s.cancelada?'var(--muted)':'var(--green)'};text-align:right" value="${esc(String(s.valor||0))}" onchange="updateSaleCredit(${escJs(s.id)}, this.value)"></td>
       <td><span class="badge ${segmentoBadgeClass(s.segmento)}">${esc(s.segmento)}</span></td>
       <td>
-        <select style="font-size:11px;padding:3px;margin:0" onchange="updateSaleModalidade('${s.id}', this.value)" ${semModalidade?'disabled title="Não se aplica a este segmento"':''}>
+        <select style="font-size:11px;padding:3px;margin:0" onchange="updateSaleModalidade(${escJs(s.id)}, this.value)" ${semModalidade?'disabled title="Não se aplica a este segmento"':''}>
           <option value="50%" ${currentMod==='50%'?'selected':''}>50%</option>
           <option value="70%" ${currentMod==='70%'?'selected':''}>70%</option>
           <option value="85%" ${currentMod==='85%'?'selected':''}>85%</option>
@@ -17759,7 +17816,7 @@ function renderVendasConsultores() {
       </td>
       <td style="font-weight:700;color:var(--purple)">${saleTotalComis.toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}</td>
       ${cellsSchedule}
-      <td><button class="btn danger" style="font-size:11px" onclick="excluirVendaConsultor('${s.id}')">🗑️</button></td>
+      <td><button class="btn danger" style="font-size:11px" onclick="excluirVendaConsultor(${escJs(s.id)})">🗑️</button></td>
     </tr>`;
   });
 
@@ -17913,7 +17970,7 @@ function renderPodioSemaforo(lista){
     const pct = meta > 0 ? Math.min(100, (item.vol / meta) * 100) : 0;
     const fotoPodio = avatarSrc(u);
     const avatarHtml = fotoPodio
-      ? '<img src="' + fotoPodio + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">'
+      ? '<img src="' + srcSeguro(fotoPodio) + '" style="width:100%;height:100%;border-radius:50%;object-fit:cover">'
       : esc((item.nome || '?').charAt(0).toUpperCase());
     const medalEmoji = posicao === 1 ? '🥇' : (posicao === 2 ? '🥈' : '🥉');
     const metaHtml = meta > 0
@@ -17961,9 +18018,9 @@ function smLista(u, qual){
   }
   if (!nomes.length) return `<span class="tc-sub">${qual === 'lojas' ? '-' : 'Topo'}</span>`;
   // mais de uma loja: só a quantidade; o clique abre a lista com todas
-  if (qual === 'lojas' && nomes.length > 1) return `<button class="sm-mais sm-lojas" onclick="hierVerVinculos('${u.id}')" title="${esc(nomes.join(', '))}">${nomes.length} lojas</button>`;
-  return `<span class="sm-cel"><span class="sm-txt sm-clique" onclick="hierVerVinculos('${u.id}')" title="${esc(nomes.join(', '))}">${esc(nomes[0])}</span>` +
-    (nomes.length > 1 ? `<button class="sm-mais" onclick="hierVerVinculos('${u.id}')" title="Ver ${qual === 'lojas' ? 'as ' + nomes.length + ' lojas' : 'os ' + nomes.length + ' líderes'}">+${nomes.length - 1}</button>` : '') + '</span>';
+  if (qual === 'lojas' && nomes.length > 1) return `<button class="sm-mais sm-lojas" onclick="hierVerVinculos(${escJs(u.id)})" title="${esc(nomes.join(', '))}">${nomes.length} lojas</button>`;
+  return `<span class="sm-cel"><span class="sm-txt sm-clique" onclick="hierVerVinculos(${escJs(u.id)})" title="${esc(nomes.join(', '))}">${esc(nomes[0])}</span>` +
+    (nomes.length > 1 ? `<button class="sm-mais" onclick="hierVerVinculos(${escJs(u.id)})" title="Ver ${qual === 'lojas' ? 'as ' + nomes.length + ' lojas' : 'os ' + nomes.length + ' líderes'}">+${nomes.length - 1}</button>` : '') + '</span>';
 }
 const semaforoOriginal = renderSemaforo;
 renderSemaforo = function() {
@@ -18115,9 +18172,9 @@ openSaleModal = function(leadId) {
           <small class="muted">${esc(s.segmento)} - ${Number(s.valor).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})} ${s.cancelada?'(Cancelada)':''}</small>
         </div>
         <div class="row">
-          <button class="btn purple" style="font-size:11px" onclick="duplicarCota('${s.id}', '${leadId}')">📋 Duplicar</button>
-          <button class="btn" style="font-size:11px" onclick="openSaleForm('${leadId}', '${s.id}')">✏️ Editar</button>
-          <button class="btn danger" style="font-size:11px" onclick="apagarVenda('${s.id}', '${leadId}')">🗑️ Excluir</button>
+          <button class="btn purple" style="font-size:11px" onclick="duplicarCota(${escJs(s.id)}, ${escJs(leadId)})">📋 Duplicar</button>
+          <button class="btn" style="font-size:11px" onclick="openSaleForm(${escJs(leadId)}, ${escJs(s.id)})">✏️ Editar</button>
+          <button class="btn danger" style="font-size:11px" onclick="apagarVenda(${escJs(s.id)}, ${escJs(leadId)})">🗑️ Excluir</button>
         </div>
       </div>
     `).join('');
@@ -18127,7 +18184,7 @@ openSaleModal = function(leadId) {
       <p style="margin:0 0 12px;font-size:14px">Cliente: <b>${esc(l.nome)}</b></p>
       <div style="max-height:300px;overflow-y:auto;margin-bottom:12px">${listHtml}${hierEnviadasHtml(leadId)}</div>
       <div class="row" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:12px">
-        <button class="btn primary" onclick="openSaleForm('${leadId}', null)">+ Adicionar Nova Cota</button>
+        <button class="btn primary" onclick="openSaleForm(${escJs(leadId)}, null)">+ Adicionar Nova Cota</button>
       </div>
     `);
   } else {
@@ -18373,8 +18430,8 @@ window.changeUserPassword = function() {
   const novaSenha = document.getElementById('cfgNewPass')?.value || '';
   const confirmaSenha = document.getElementById('cfgConfirmPass')?.value || '';
 
-  if (!novaSenha || novaSenha.length < 4) {
-    alert('A nova senha deve ter pelo menos 4 caracteres.');
+  if (!novaSenha || novaSenha.length < 8) {
+    alert('A nova senha deve ter pelo menos 8 caracteres.');
     return;
   }
   if (novaSenha !== confirmaSenha) {
@@ -18971,27 +19028,27 @@ async function aprRender(){
     html = `<div class="apr-acoes-topo"><button class="btn primary" onclick="aprNovoDeck()">+ Nova apresentação</button></div>` +
       (ind.slides.length ? `<div class="apr-grade">${ordena(ind.slides).map(d => `
         <div class="apr-item">
-          <div class="apr-mini" onclick="aprAbrirDeck('${d.id}')" title="Abrir para editar"><div class="apr-mini-slide">${aprSlideHtml(d.capa || {}, d.tema, false)}</div></div>
+          <div class="apr-mini" onclick="aprAbrirDeck(${escJs(d.id)})" title="Abrir para editar"><div class="apr-mini-slide">${aprSlideHtml(d.capa || {}, d.tema, false)}</div></div>
           <div class="apr-item-corpo"><b title="${esc(d.titulo)}">${esc(d.titulo || 'Sem título')}</b><small>${d.n || 0} slide(s) · ${aprQuando(d.atualizado)}</small>
-            <div class="apr-item-botoes"><button class="btn primary" onclick="aprApresentarDeck('${d.id}')">▶ Apresentar</button><button class="btn" onclick="aprAbrirDeck('${d.id}')">Editar</button><button class="btn" onclick="aprDuplicarDeck('${d.id}')">Duplicar</button><button class="btn danger" onclick="aprExcluir('slides','${d.id}')">Excluir</button></div></div>
+            <div class="apr-item-botoes"><button class="btn primary" onclick="aprApresentarDeck(${escJs(d.id)})">▶ Apresentar</button><button class="btn" onclick="aprAbrirDeck(${escJs(d.id)})">Editar</button><button class="btn" onclick="aprDuplicarDeck(${escJs(d.id)})">Duplicar</button><button class="btn danger" onclick="aprExcluir('slides',${escJs(d.id)})">Excluir</button></div></div>
         </div>`).join('')}</div>`
       : `<div class="apr-vazio-lista">Nenhuma apresentação ainda.<br>Clique em <b>+ Nova apresentação</b> para montar os slides aqui mesmo e apresentar em tela cheia.</div>`);
   } else if (APR.sub === 'pdfs') {
     html = `<div class="apr-acoes-topo"><button class="btn primary" onclick="aprEnviarPdf()">+ Enviar PDF</button></div>` +
       (ind.pdfs.length ? `<div class="apr-grade">${ordena(ind.pdfs).map(d => `
         <div class="apr-item">
-          <div class="apr-mini" onclick="aprApresentarPdf('${d.id}')" title="Apresentar">${d.mini ? `<img src="${d.mini}" alt="">` : '<span class="apr-vazio">PDF</span>'}</div>
+          <div class="apr-mini" onclick="aprApresentarPdf(${escJs(d.id)})" title="Apresentar">${d.mini ? `<img src="${srcSeguro(d.mini)}" alt="">` : '<span class="apr-vazio">PDF</span>'}</div>
           <div class="apr-item-corpo"><b title="${esc(d.nome)}">${esc(d.nome)}</b><small>${d.paginas ? d.paginas + ' página(s) · ' : ''}${aprTamanho(d.tamanho || 0)}</small>
-            <div class="apr-item-botoes"><button class="btn primary" onclick="aprApresentarPdf('${d.id}')">▶ Apresentar</button><button class="btn" onclick="aprRenomear('pdfs','${d.id}')">Renomear</button><button class="btn" onclick="aprBaixarPdf('${d.id}')">Baixar</button><button class="btn danger" onclick="aprExcluir('pdfs','${d.id}')">Excluir</button></div></div>
+            <div class="apr-item-botoes"><button class="btn primary" onclick="aprApresentarPdf(${escJs(d.id)})">▶ Apresentar</button><button class="btn" onclick="aprRenomear('pdfs',${escJs(d.id)})">Renomear</button><button class="btn" onclick="aprBaixarPdf(${escJs(d.id)})">Baixar</button><button class="btn danger" onclick="aprExcluir('pdfs',${escJs(d.id)})">Excluir</button></div></div>
         </div>`).join('')}</div>`
       : `<div class="apr-vazio-lista">Nenhum PDF ainda.<br>Clique em <b>+ Enviar PDF</b>. Apresentação feita no PowerPoint entra aqui se for salva como PDF.</div>`);
   } else {
     html = `<div class="apr-acoes-topo"><button class="btn primary" onclick="aprNovaNota()">+ Nova nota</button><button class="btn" onclick="aprAbrirMarca()">Marca d'água</button></div>` +
       (ind.notas.length ? `<div class="apr-grade">${ordena(ind.notas).map(d => `
         <div class="apr-item">
-          <div class="apr-mini nota" onclick="aprAbrirNota('${d.id}')" title="Abrir">${d.mini ? `<img src="${d.mini}" alt="">` : '<span class="apr-vazio" style="align-self:center">Nota</span>'}</div>
+          <div class="apr-mini nota" onclick="aprAbrirNota(${escJs(d.id)})" title="Abrir">${d.mini ? `<img src="${srcSeguro(d.mini)}" alt="">` : '<span class="apr-vazio" style="align-self:center">Nota</span>'}</div>
           <div class="apr-item-corpo"><b title="${esc(d.titulo)}">${esc(d.titulo || 'Sem título')}</b><small>${d.leadNome ? '👤 ' + esc(d.leadNome) + ' · ' : ''}${d.paginas || 1} página(s) · ${aprQuando(d.atualizado)}</small>
-            <div class="apr-item-botoes"><button class="btn primary" onclick="aprAbrirNota('${d.id}')">Abrir</button><button class="btn" onclick="aprDuplicarNota('${d.id}')">Duplicar</button><button class="btn danger" onclick="aprExcluir('notas','${d.id}')">Excluir</button></div></div>
+            <div class="apr-item-botoes"><button class="btn primary" onclick="aprAbrirNota(${escJs(d.id)})">Abrir</button><button class="btn" onclick="aprDuplicarNota(${escJs(d.id)})">Duplicar</button><button class="btn danger" onclick="aprExcluir('notas',${escJs(d.id)})">Excluir</button></div></div>
         </div>`).join('')}</div>`
       : `<div class="apr-vazio-lista">Nenhuma nota ainda.<br>Clique em <b>+ Nova nota</b> para escrever à mão, com caneta, dedo ou mouse.</div>`);
   }
@@ -19034,7 +19091,7 @@ function aprSlideHtml(s, tema, editar){
   const dicaTexto = { capa: 'Subtítulo', destaque: 'Escreva a frase de destaque' }[lay] || 'Texto. Comece a linha com "- " para fazer tópicos';
   const titulo = `<div class="s-titulo apr-auto"${ed('titulo', dicaTitulo)}>${esc(s.titulo || '')}</div>`;
   const texto = `<div class="s-texto apr-auto"${ed('texto', dicaTexto)}>${editar ? esc(s.texto || '') : aprTextoHtml(s.texto)}</div>`;
-  const img = `<div class="s-img${s.img ? ' tem' : ''}">${s.img ? `<div class="s-img-in" style="background-image:url('${aprUrlImagem(s.img)}');background-size:${s.imgModo === 'caber' ? 'contain' : 'cover'};transform:${aprImgTransform(s)}"></div>` : (editar ? 'Sem imagem: use "Escolher imagem"' : '')}</div>`;
+  const img = `<div class="s-img${s.img ? ' tem' : ''}">${s.img ? `<div class="s-img-in" style="background-image:url('${srcSeguro(aprUrlImagem(s.img))}');background-size:${s.imgModo === 'caber' ? 'contain' : 'cover'};transform:${aprImgTransform(s)}"></div>` : (editar ? 'Sem imagem: use "Escolher imagem"' : '')}</div>`;
   let dentro;
   if (lay === 'imgdir') dentro = `<div class="s-col">${titulo}${texto}</div>${img}`;
   else if (lay === 'imagem') dentro = img + ((s.titulo || editar) ? titulo : '');
@@ -19458,7 +19515,7 @@ async function aprPdfMiniaturas(){
   for (const p of faltam) {
     try {
       const blob = await idbGetArquivo(aprChave('pdf_' + p.id)); if (!blob) continue;
-      const doc = await lib.getDocument({ data: await blob.arrayBuffer() }).promise; p.paginas = doc.numPages;
+      const doc = await lib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise; p.paginas = doc.numPages;
       const pg = await doc.getPage(1); const v0 = pg.getViewport({ scale: 1 }); const v = pg.getViewport({ scale: 360 / v0.width });
       const c = document.createElement('canvas'); c.width = Math.round(v.width); c.height = Math.round(v.height);
       await pg.render({ canvasContext: c.getContext('2d'), viewport: v }).promise; p.mini = c.toDataURL('image/jpeg', 0.7); doc.destroy();
@@ -19477,7 +19534,7 @@ async function aprApresentarPdf(id){
   aprMostrar({ total: Math.max(1, p.paginas || 1), nitidez: true, aoSair: () => { if (doc) doc.destroy(); }, desenhar: async (i, area, cancelado, qualidade) => {
     if (!doc) {
       area.innerHTML = '<div class="apr-show-msg">Abrindo o PDF...</div>';
-      try { const lib = await aprCarregarPdfJs(); doc = await lib.getDocument({ data: await blob.arrayBuffer() }).promise; }
+      try { const lib = await aprCarregarPdfJs(); doc = await lib.getDocument({ data: await blob.arrayBuffer(), isEvalSupported: false }).promise; }
       catch(e){
         const url = URL.createObjectURL(blob);
         area.innerHTML = '<div class="apr-show-msg">Não consegui abrir o leitor de PDF. Na primeira vez ele precisa de internet; depois funciona sem.<br><br><a href="' + url + '" target="_blank" rel="noopener" style="color:#93c5fd">Abrir o PDF em outra aba</a></div>';
@@ -20009,7 +20066,7 @@ function aprFormatarCnpj(v){
 }
 function aprMarcaHtml(m, escuro){
   if (!m || m.modo === 'nenhuma') return '';
-  if (m.modo === 'imagem') return APR.marcaImg ? `<img src="${aprUrlImagem(APR.marcaImg)}" alt="" style="width:${Math.round(m.tamanho * 7)}px">` : '';
+  if (m.modo === 'imagem') return APR.marcaImg ? `<img src="${srcSeguro(aprUrlImagem(APR.marcaImg))}" alt="" style="width:${Math.round(m.tamanho * 7)}px">` : '';
   const dados = [m.cnpj ? `<span>CNPJ</span>${esc(aprFormatarCnpj(m.cnpj))}` : '', m.matricula ? `<span>Matrícula</span>${esc(m.matricula)}` : ''].filter(Boolean).join('<i>·</i>');
   if (!m.nome && !dados) return '';
   return `<div class="apr-cartao e-${esc(m.estilo || 'classico')} ${escuro ? 'claro' : ''}" style="font-size:${m.tamanho}px">
@@ -20378,7 +20435,7 @@ function aprEscolhaLista(){
   if (termo) lista = lista.filter(l => aprSemAcento(l.nome).includes(termo) || (digitos.length >= 3 && String(l.tel || '').replace(/\D/g, '').includes(digitos)));
   lista = lista.slice().sort((a, b) => String(a.nome || '').localeCompare(String(b.nome || ''), 'pt-BR'));
   const total = lista.length; lista = lista.slice(0, 40);
-  cx.innerHTML = lista.length ? lista.map(l => `<button class="apr-painel-item" onclick="aprNotaLigar('${l.id}')"><b>${esc(l.nome || 'Sem nome')}</b><small>${esc(fmtTelBR(l.tel) || 'sem telefone')} · ${esc(l.stage || 'Prospecção')}</small></button>`).join('') +
+  cx.innerHTML = lista.length ? lista.map(l => `<button class="apr-painel-item" onclick="aprNotaLigar(${escJs(l.id)})"><b>${esc(l.nome || 'Sem nome')}</b><small>${esc(fmtTelBR(l.tel) || 'sem telefone')} · ${esc(l.stage || 'Prospecção')}</small></button>`).join('') +
     (total > 40 ? `<p class="apr-painel-aviso">Mostrando 40 de ${total}. Digite parte do nome para achar mais rápido.</p>` : '')
     : '<p class="apr-painel-aviso">Nenhum cliente encontrado com esse nome ou telefone.</p>';
 }
@@ -20409,8 +20466,8 @@ async function aprAbrirNotasDoCliente(leadId, voltar){
   if (!notas.length) { closeModal(); return aprNovaNotaDoCliente(leadId); }
   aprPainel(`
     <div class="apr-painel-topo"><b>Notas de ${esc(l.nome || 'cliente')}</b><button class="apr-bt" onclick="APR.voltarPara = null; aprPainelFechar()">Fechar</button></div>
-    <div class="apr-painel-lista">${notas.map(n => `<button class="apr-painel-item nota" onclick="aprPainelAbrirNota('${n.id}')">${n.mini ? `<img src="${n.mini}" alt="">` : '<i></i>'}<span><b>${esc(n.titulo || 'Sem título')}</b><small>${n.paginas || 1} página(s) · ${aprQuando(n.atualizado)}</small></span></button>`).join('')}</div>
-    <button class="apr-bt forte" style="width:100%;margin-top:10px" onclick="aprPainelFechar(); closeModal(); aprNovaNotaDoCliente('${leadId}')">+ Nova nota para este cliente</button>`);
+    <div class="apr-painel-lista">${notas.map(n => `<button class="apr-painel-item nota" onclick="aprPainelAbrirNota(${escJs(n.id)})">${n.mini ? `<img src="${srcSeguro(n.mini)}" alt="">` : '<i></i>'}<span><b>${esc(n.titulo || 'Sem título')}</b><small>${n.paginas || 1} página(s) · ${aprQuando(n.atualizado)}</small></span></button>`).join('')}</div>
+    <button class="apr-bt forte" style="width:100%;margin-top:10px" onclick="aprPainelFechar(); closeModal(); aprNovaNotaDoCliente(${escJs(leadId)})">+ Nova nota para este cliente</button>`);
 }
 function aprPainelAbrirNota(id){ aprPainelFechar(); closeModal(); aprAbrirNota(id); }
 function aprNotaDoCadastro(leadId){
@@ -20640,7 +20697,7 @@ async function bkpRender(){
       <td data-rot="Cópia"><b>${esc(bkpQuando(x))}</b><span class="tl-sub"> · ${x.tipo === 'dia' ? 'cópia do dia' : esc(x.rotulo || 'antes de uma mudança')}</span></td>
       <td data-rot="O que tinha">${x.leads} lead(s) · ${x.vendas} venda(s)</td>
       <td data-rot="Tamanho">${x.kb > 1024 ? (x.kb / 1024).toFixed(1).replace('.', ',') + ' MB' : x.kb + ' KB'}</td>
-      <td class="tc-acoes"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" style="font-size:12px;padding:5px 9px" onclick="bkpRestaurar('${x.id}')">↩ Voltar para esta</button><button class="btn" style="font-size:12px;padding:5px 9px" onclick="bkpBaixarCopia('${x.id}')">Baixar</button><button class="btn danger" style="font-size:12px;padding:5px 9px" title="Apagar esta cópia" onclick="bkpApagar('${x.id}')">🗑️ Apagar</button></div></td>
+      <td class="tc-acoes"><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" style="font-size:12px;padding:5px 9px" onclick="bkpRestaurar(${escJs(x.id)})">↩ Voltar para esta</button><button class="btn" style="font-size:12px;padding:5px 9px" onclick="bkpBaixarCopia(${escJs(x.id)})">Baixar</button><button class="btn danger" style="font-size:12px;padding:5px 9px" title="Apagar esta cópia" onclick="bkpApagar(${escJs(x.id)})">🗑️ Apagar</button></div></td>
     </tr>`).join('') + '</tbody></table></div>'
     + `<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap"><small class="muted">${ind.length} cópia(s) · ${(() => { const kb = ind.reduce((a, x) => a + (x.kb || 0), 0); return kb > 1024 ? (kb / 1024).toFixed(1).replace('.', ',') + ' MB' : kb + ' KB'; })()} neste aparelho</small><button class="btn danger" style="font-size:12.5px" onclick="bkpApagarTodas()">🗑️ Apagar todas as cópias</button></div>`;
 }
@@ -20848,25 +20905,25 @@ function renderParaHoje(){
     const hora = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     const linhaReuniao = comData => x => `<div class="ph-linha">
         <span class="ph-hora">${comData ? new Date(x.t).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' ' : ''}${hora(x.t)}</span>
-        <span class="ph-nome" onclick="openEventActionModal('${x.m.id}','meeting')" title="Abrir o compromisso">${x.m.tipo === 'followup' && !x.m.reuniao ? '📞' : ((x.m.modo === 'presencial' || x.m.reuniao === 'presencial') ? '📍' : '📹')} ${esc(x.m.lead || 'Sem nome')}</span>
+        <span class="ph-nome" onclick="openEventActionModal(${escJs(x.m.id)},'meeting')" title="Abrir o compromisso">${x.m.tipo === 'followup' && !x.m.reuniao ? '📞' : ((x.m.modo === 'presencial' || x.m.reuniao === 'presencial') ? '📍' : '📹')} ${esc(x.m.lead || 'Sem nome')}</span>
         <span class="ph-info">${esc(x.m.obj || (x.m.tipo === 'followup' ? 'Retorno' : ''))}</span>${phTel(x.lead)}${phBotaoWhats(x)}</div>`;
     html += grupo('hoje', 'Compromissos de hoje', d.hoje, linhaReuniao(false));
     html += grupo('amanha', 'Reuniões de amanhã', d.amanha, linhaReuniao(false));
     html += grupo('atrasados', 'Passaram do dia e continuam em aberto', d.atrasados, linhaReuniao(true));
     html += grupo('parados', 'Leads esperando você', d.parados, x => `<div class="ph-linha">
         <span class="ph-hora ph-etapa">${esc(x.l.stage || 'Prospecção')}</span>
-        <span class="ph-nome" onclick="openLead('${x.l.id}')" title="Abrir o cadastro">👤 ${esc(x.l.nome || 'Sem nome')}</span>
+        <span class="ph-nome" onclick="openLead(${escJs(x.l.id)})" title="Abrir o cadastro">👤 ${esc(x.l.nome || 'Sem nome')}</span>
         <span class="ph-info">${esc(x.acao)}</span>${phTel(x.l)}</div>`);
     html += grupo('niver', 'Aniversariantes de hoje', d.niver, x => {
       const wa = buildWhatsAppLink(x.tel, `Feliz aniversário, ${(x.nome || '').split(' ')[0]}! 🎉 Muita saúde, paz e conquistas. Um grande abraço!`);
-      return `<div class="ph-linha"><span class="ph-hora ph-etapa">${x.tipo}</span>
-        <span class="ph-nome" ${x.leadId ? `onclick="openLead('${x.leadId}')"` : 'style="cursor:default;text-decoration:none"'}>🎂 ${esc(x.nome || '')}</span>
-        <span class="ph-info"></span>${wa ? `<a class="btn green" style="font-size:12px;padding:4px 9px;text-decoration:none" href="${wa}" target="_blank" rel="noopener" ${x.leadId ? `onclick="phRegistrarWhats('${x.leadId}','🎂 Parabéns de aniversário enviado pelo WhatsApp')"` : ''}>Dar parabéns</a>` : ''}</div>`;
+      return `<div class="ph-linha"><span class="ph-hora ph-etapa">${esc(x.tipo)}</span>
+        <span class="ph-nome" ${x.leadId ? `onclick="openLead(${escJs(x.leadId)})"` : 'style="cursor:default;text-decoration:none"'}>🎂 ${esc(x.nome || '')}</span>
+        <span class="ph-info"></span>${wa ? `<a class="btn green" style="font-size:12px;padding:4px 9px;text-decoration:none" href="${wa}" target="_blank" rel="noopener" ${x.leadId ? `onclick="phRegistrarWhats(${escJs(x.leadId)},'🎂 Parabéns de aniversário enviado pelo WhatsApp')"` : ''}>Dar parabéns</a>` : ''}</div>`;
     });
     if (!total) html += `<p class="muted" style="font-size:13px;margin:10px 0 0">${nFeitos ? 'Tudo feito por hoje. 👏' : 'Nenhum compromisso para hoje, nada atrasado e nenhum lead parado na sua carteira.'}</p>`;
     const rodapeInfo = [];
     if (nFeitos) rodapeInfo.push(`${nFeitos} ${nFeitos === 1 ? 'item marcado' : 'itens marcados'} como feito hoje · <button type="button" onclick="phDesfazerFeitos(event)">mostrar de novo</button>`);
-    if (desligados.length) rodapeInfo.push('Desligados: ' + desligados.map(g => `${esc(PH_GRUPOS[g] || g)} <button type="button" onclick="phReligar('${g}', event)">religar</button>`).join(' · '));
+    if (desligados.length) rodapeInfo.push('Desligados: ' + desligados.map(g => `${esc(PH_GRUPOS[g] || g)} <button type="button" onclick="phReligar(${escJs(g)}, event)">religar</button>`).join(' · '));
     if (rodapeInfo.length) html += `<div class="ph-rodape">${rodapeInfo.join('<br>')}</div>`;
   }
   cx.innerHTML = html;
@@ -21162,7 +21219,7 @@ async function proFilaMostrar(){
       <button class="btn" onclick="proFilaMarcar('sem')">Sem interesse</button>
       <button class="btn" onclick="proFilaMarcar('')">Pular</button>
     </div>
-    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="proFilaLead()">Virou conversa: cadastrar como lead</button>${p.googleMapsUri ? `<a class="btn" style="text-decoration:none" href="${esc(p.googleMapsUri)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}</div>`);
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn gold" onclick="proFilaLead()">Virou conversa: cadastrar como lead</button>${p.googleMapsUri ? `<a class="btn" style="text-decoration:none" href="${urlSegura(p.googleMapsUri)}" target="_blank" rel="noopener">Ver no Google Maps</a>` : ''}</div>`);
 }
 function proFilaMarcar(status){
   const F = PRO.fila; if (!F) return; const x = proNaLista(F.ids[F.i]);
@@ -21177,7 +21234,7 @@ function proFilaLead(){
 
 // ---------- tela ----------
 function proItemHtml(p, guardado){
-  if (p.sumiu) return `<div class="pro-item"><div><div class="pro-nome">Empresa não encontrada mais no Google</div><div class="pro-sub">Pode ter fechado ou mudado de ficha.</div></div><div></div><div class="pro-acoes"><button class="btn danger" onclick="proRemover('${p.id}')">Tirar da lista</button></div></div>`;
+  if (p.sumiu) return `<div class="pro-item"><div><div class="pro-nome">Empresa não encontrada mais no Google</div><div class="pro-sub">Pode ter fechado ou mudado de ficha.</div></div><div></div><div class="pro-acoes"><button class="btn danger" onclick="proRemover(${escJs(p.id)})">Tirar da lista</button></div></div>`;
   const tel = p.nationalPhoneNumber || p.internationalPhoneNumber || '', zap = tel ? proZap(p) : '', naLista = proNaLista(p.id);
   const fechada = p.businessStatus && p.businessStatus !== 'OPERATIONAL';
   const nota = [proTipo(p), p.rating ? '★ ' + String(p.rating).replace('.', ',') + (p.userRatingCount ? ' (' + p.userRatingCount + ')' : '') : '', fechada ? 'consta como fechada' : ''].filter(Boolean).join(' · ');
@@ -21186,12 +21243,12 @@ function proItemHtml(p, guardado){
     <div class="pro-tel ${tel ? '' : 'sem'}">${tel ? `📞 <a href="tel:${esc(String(p.internationalPhoneNumber || tel).replace(/[^\d+]/g, ''))}">${esc(tel)}</a>` : 'sem telefone no Google'}</div>
     <div class="pro-acoes">
       ${zap ? `<a class="btn green" href="${zap}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
-      ${p.googleMapsUri ? `<a class="btn" href="${esc(p.googleMapsUri)}" target="_blank" rel="noopener">Maps</a>` : ''}
-      ${guardado ? '' : `<button class="btn ${naLista ? '' : 'primary'}" onclick="proGuardar('${p.id}')">${naLista ? '✓ Na lista' : '+ Guardar'}</button>`}
-      <button class="btn gold" onclick="proVirarLead('${p.id}')">Virar lead</button>
-      ${guardado ? `<button class="btn danger" onclick="proRemover('${p.id}')" title="Tirar da lista">✕</button>` : ''}
+      ${p.googleMapsUri ? `<a class="btn" href="${urlSegura(p.googleMapsUri)}" target="_blank" rel="noopener">Maps</a>` : ''}
+      ${guardado ? '' : `<button class="btn ${naLista ? '' : 'primary'}" onclick="proGuardar(${escJs(p.id)})">${naLista ? '✓ Na lista' : '+ Guardar'}</button>`}
+      <button class="btn gold" onclick="proVirarLead(${escJs(p.id)})">Virar lead</button>
+      ${guardado ? `<button class="btn danger" onclick="proRemover(${escJs(p.id)})" title="Tirar da lista">✕</button>` : ''}
     </div>
-    ${guardado ? `<div class="pro-meu"><select onchange="proMudar('${p.id}','status',this.value)">${PRO_STATUS.map(s => `<option value="${s[0]}" ${guardado.status === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select><input value="${esc(guardado.nota || '')}" placeholder="Sua anotação sobre esta empresa" onchange="proMudar('${p.id}','nota',this.value.trim())"></div>` : ''}
+    ${guardado ? `<div class="pro-meu"><select onchange="proMudar(${escJs(p.id)},'status',this.value)">${PRO_STATUS.map(s => `<option value="${s[0]}" ${guardado.status === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select><input value="${esc(guardado.nota || '')}" placeholder="Sua anotação sobre esta empresa" onchange="proMudar(${escJs(p.id)},'nota',this.value.trim())"></div>` : ''}
   </div>`;
 }
 function proUsoHtml(){
@@ -22886,7 +22943,7 @@ const ASSIST_BASE = [
   }
   function chips(ids, titulo){
     const vis = ids.map(porId).filter(e => e && visivel(e)); if (!vis.length) return '';
-    return `${titulo ? `<div class="as-sub">${titulo}</div>` : ''}<div class="as-chips">${vis.map(e => `<button type="button" onclick="assistenteResposta('${e.id}', true)">${e_(e.t)}</button>`).join('')}</div>`;
+    return `${titulo ? `<div class="as-sub">${titulo}</div>` : ''}<div class="as-chips">${vis.map(e => `<button type="button" onclick="assistenteResposta(${escJs(e.id)}, true)">${e_(e.t)}</button>`).join('')}</div>`;
   }
   function paginaAtual(){ return (document.querySelector('.page.active') || {}).id || 'dashboard'; }
   function boasVindas(){
@@ -22906,7 +22963,7 @@ const ASSIST_BASE = [
     const e = porId(id); if (!e || !visivel(e)) return;
     if (mostrarPergunta) balao('eu', `<p>${e_(e.t)}</p>`);
     const nomeAba = e.aba && NOMES_ABA()[e.aba];
-    const irPara = e.aba && abaExiste(e.aba) ? `<button type="button" class="as-ir" onclick="assistenteIr('${e.aba}')">➜ Ir para ${e_(nomeAba || 'a aba')}</button>` : '';
+    const irPara = e.aba && abaExiste(e.aba) ? `<button type="button" class="as-ir" onclick="assistenteIr(${escJs(e.aba)})">➜ Ir para ${e_(nomeAba || 'a aba')}</button>` : '';
     const relacionadas = procurar(e.t + ' ' + (e.k || '')).filter(r => r.e.id !== e.id).slice(0, 3).map(r => r.e.id);
     balao('ele', `<div class="as-tit">${e_(e.t)}</div>${formatar(e.r)}${irPara}${chips(relacionadas, 'Veja também:')}`);
   };
@@ -23865,7 +23922,7 @@ const ASSIST_BASE = [
     const ed = (campo, dica) => editar ? ` contenteditable="${APR_EDITAVEL}" spellcheck="false" data-campo="${campo}" data-dica="${dica}"` : '';
     const titulo = `<div class="s-titulo apr-auto"${ed('titulo', lay === 'capaimg' ? 'Título da apresentação' : 'Título do slide')}>${esc(s.titulo || '')}</div>`;
     const texto = `<div class="s-texto apr-auto"${ed('texto', lay === 'capaimg' ? 'Subtítulo' : 'Texto curto (opcional). Comece com "- " para tópicos')}>${editar ? esc(s.texto || '') : aprTextoHtml(s.texto)}</div>`;
-    const img = `<div class="s-img${s.img ? ' tem' : ''}">${s.img ? `<div class="s-img-in" style="background-image:url('${aprUrlImagem(s.img)}');background-size:${s.imgModo === 'caber' ? 'contain' : 'cover'};transform:${aprImgTransform(s)}"></div>` : (editar ? 'Sem imagem: use "Escolher imagem"' : '')}</div>`;
+    const img = `<div class="s-img${s.img ? ' tem' : ''}">${s.img ? `<div class="s-img-in" style="background-image:url('${srcSeguro(aprUrlImagem(s.img))}');background-size:${s.imgModo === 'caber' ? 'contain' : 'cover'};transform:${aprImgTransform(s)}"></div>` : (editar ? 'Sem imagem: use "Escolher imagem"' : '')}</div>`;
     const t = APR_TEMAS.some(x => x[0] === tema) ? tema : 'claro';
     return `<div class="apr-slide t-${t} l-${lay}"><div class="s-faixa"></div>${lay === 'capaimg' ? titulo + texto + img : titulo + img + ((s.texto || editar) ? texto : '')}</div>`;
   };
@@ -24882,7 +24939,7 @@ const ASSIST_BASE = [
     const mudou = ler().scripts[id] != null;
     return `<div class="fp-script" data-script="${id}"><div class="fp-script-cab"><b>💬 ${E(S[id][0])}</b>${mudou ? '<span class="fp-tag">personalizado</span>' : ''}</div>
       <div class="fp-script-txt">${E(comNome(textoScript(id)))}</div>
-      <div class="fp-script-bt"><button class="btn" onclick="funilCopiar('${id}')">📋 Copiar</button><button class="btn" onclick="funilEditarScript('${id}')">✏️ Personalizar</button></div></div>`;
+      <div class="fp-script-bt"><button class="btn" onclick="funilCopiar(${escJs(id)})">📋 Copiar</button><button class="btn" onclick="funilEditarScript(${escJs(id)})">✏️ Personalizar</button></div></div>`;
   }
   const cartao = (alvo, ic, titulo, sub, cor) => `<button type="button" class="fp-cartao" style="--cor:${cor || 'var(--primary,#c8102e)'}" onclick="funilAbrir('${alvo}')"><span class="fp-cartao-ic">${ic}</span><span class="fp-cartao-tx"><b>${titulo}</b>${sub ? `<small>${sub}</small>` : ''}</span><i>›</i></button>`;
   const linhaTempo = (itens) => `<div class="fp-tempo">${itens.map(([t, d, s], i) => `<div class="fp-tempo-it"><div class="fp-tempo-n">${i + 1}</div><div class="fp-tempo-c"><b>${t}</b><p>${d}</p>${s ? `<details class="fp-det"><summary>Ver a mensagem</summary>${script(s)}</details>` : ''}</div></div>`).join('')}</div>`;
@@ -25010,7 +25067,7 @@ const ASSIST_BASE = [
     document.querySelectorAll(`#fvPop .fp-script[data-script="${id}"]`).forEach(el => {
       el.innerHTML = `<div class="fp-script-cab"><b>✏️ ${E(S[id][0])}</b></div><small class="muted">[seu nome] é trocado pelo seu nome automaticamente.</small>
         <textarea rows="6" class="fp-edit">${E(textoScript(id))}</textarea>
-        <div class="fp-script-bt"><button class="btn primary" onclick="funilGravarScript('${id}', this)">Salvar</button><button class="btn" onclick="funilRestaurarScript('${id}')">↺ Original</button><button class="btn" onclick="funilCancelarEdicao()">Cancelar</button></div>`;
+        <div class="fp-script-bt"><button class="btn primary" onclick="funilGravarScript(${escJs(id)}, this)">Salvar</button><button class="btn" onclick="funilRestaurarScript(${escJs(id)})">↺ Original</button><button class="btn" onclick="funilCancelarEdicao()">Cancelar</button></div>`;
       const t = el.querySelector('textarea'); t.focus();
     });
   };
@@ -27017,7 +27074,7 @@ function vcPopVendasHtml(){
       const tot = ag.reduce((a, x) => a + (x.value || 0), 0), comValor = ag.filter(x => x.value > 0), pagas = comValor.filter(x => x.paid).length;
       etq = `<span class="vcp-etq azul">Comissão ${vcpR2(tot)}</span><span class="vcp-etq ${comValor.length && pagas === comValor.length ? 'verde' : ''}">${pagas} de ${comValor.length} parcelas recebidas</span>${v.seguroPrestamista ? '<span class="vcp-etq">🛡️ Seguro</span>' : ''}`;
     }
-    const editar = typeof abrirEdicaoCotaPorVenda === 'function' && ag ? `<button class="vcp-editar" type="button" onclick="vcPopFechar(); abrirEdicaoCotaPorVenda('${v.id}')">✏️ Editar</button>` : '';
+    const editar = typeof abrirEdicaoCotaPorVenda === 'function' && ag ? `<button class="vcp-editar" type="button" onclick="vcPopFechar(); abrirEdicaoCotaPorVenda(${escJs(v.id)})">✏️ Editar</button>` : '';
     return `<div class="vcp-venda ${v.cancelada ? 'cancelada' : ''}"><div><div class="cli">${esc(v.lead || 'Cliente')}</div><div class="info">${esc(info)}</div></div><div class="cred">${vcpR(v.valor)}</div><div class="com">${etq}${editar}</div></div>`;
   }).join('');
   return `<div class="vcp-periodo"><div class="vcp-seg">${seg('semana', 'Semana')}${seg('mes', 'Mês')}${seg('ano', 'Ano')}</div>
@@ -27098,10 +27155,10 @@ function phRegistrarWhats(leadId, texto){
 function phBotaoWhats(x){
   const m = x && x.m, lead = x && x.lead;
   if (!m || !lead || !buildWhatsAppLink(lead.tel)) return '';
-  if (!phEhReuniao(m)) return `<button type="button" class="ph-wa" title="Escolher uma mensagem pronta e abrir no WhatsApp" onclick="event.stopPropagation();abrirMensagensProntas('${lead.id}')">Mensagem</button>`;
+  if (!phEhReuniao(m)) return `<button type="button" class="ph-wa" title="Escolher uma mensagem pronta e abrir no WhatsApp" onclick="event.stopPropagation();abrirMensagensProntas(${escJs(lead.id)})">Mensagem</button>`;
   const hojeTxt = new Date().toDateString();
   const jaFoi = m.lembreteWhats && new Date(m.lembreteWhats).toDateString() === hojeTxt;
-  return `<button type="button" class="ph-wa${jaFoi ? ' feito' : ''}" title="${jaFoi ? 'Lembrete já enviado hoje. Toque para mandar de novo.' : 'Abrir o WhatsApp com o lembrete da reunião pronto'}" onclick="event.stopPropagation();phLembrarReuniao('${m.id}')">${jaFoi ? '✓ Lembrado' : 'Lembrar'}</button>`;
+  return `<button type="button" class="ph-wa${jaFoi ? ' feito' : ''}" title="${jaFoi ? 'Lembrete já enviado hoje. Toque para mandar de novo.' : 'Abrir o WhatsApp com o lembrete da reunião pronto'}" onclick="event.stopPropagation();phLembrarReuniao(${escJs(m.id)})">${jaFoi ? '✓ Lembrado' : 'Lembrar'}</button>`;
 }
 function phTextoLembrete(m){
   const d = new Date(m.date), hoje = new Date();
@@ -27469,7 +27526,7 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
     card.innerHTML = `<div class="vl-passos-topo"><div><h2>Primeiros passos</h2><small class="muted">${feitos === 3 ? 'Tudo pronto. Você já usa o essencial do CRM.' : 'Três passos para começar a usar o CRM.'}</small></div>
         <button class="vl-link" onclick="vlFecharPassos()">${feitos === 3 ? 'Fechar' : 'Já conheço o CRM'}</button></div>
       <div class="vl-passos-barra"><i style="width:${Math.round(feitos / 3 * 100)}%"></i></div><small class="muted">${feitos} de 3</small>
-      ${passos.map((x, i) => `<div class="vl-passo${x[3] ? ' ok' : ''}"><span class="vl-passo-num">${x[3] ? '✓' : i + 1}</span><div class="vl-passo-txt"><b>${x[1]}</b><small>${x[2]}</small></div>${x[3] ? '' : `<button class="btn${i === passos.findIndex(y => !y[3]) ? ' primary' : ''}" onclick="vlIr('${x[0]}')">${x[4]}</button>`}</div>`).join('')}`;
+      ${passos.map((x, i) => `<div class="vl-passo${x[3] ? ' ok' : ''}"><span class="vl-passo-num">${x[3] ? '✓' : i + 1}</span><div class="vl-passo-txt"><b>${x[1]}</b><small>${x[2]}</small></div>${x[3] ? '' : `<button class="btn${i === passos.findIndex(y => !y[3]) ? ' primary' : ''}" onclick="vlIr(${escJs(x[0])})">${x[4]}</button>`}</div>`).join('')}`;
   };
 
   // ---------- 5. modo simples do menu ----------
@@ -27594,7 +27651,7 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
     linha.querySelectorAll(':scope > label').forEach(l => l.classList.add('vl-oculto'));
     (cfg.extras || []).forEach(id => { const x = document.getElementById(id); if (x) { x.classList.add('vl-fpainel-extra'); painel.appendChild(x); } });
     const caixa = document.createElement('span'); caixa.className = 'vl-fbt-barra';
-    caixa.innerHTML = `<button type="button" class="btn vl-fbt" onclick="vlFiltroAlternar('${cfg.aba}')">Filtros</button><button type="button" class="btn" style="display:none" onclick="vlFiltroLimpar('${cfg.aba}')">Limpar</button>`;
+    caixa.innerHTML = `<button type="button" class="btn vl-fbt" onclick="vlFiltroAlternar(${escJs(cfg.aba)})">Filtros</button><button type="button" class="btn" style="display:none" onclick="vlFiltroLimpar(${escJs(cfg.aba)})">Limpar</button>`;
     const busca = linha.querySelector(':scope > input[type=text]');
     if (busca && busca.nextSibling) linha.insertBefore(caixa, busca.nextSibling); else linha.insertBefore(caixa, linha.firstChild);
     // painel embaixo do bloco do cabeçalho (fora de linhas "título | filtros")
@@ -27693,7 +27750,7 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
   function mostrarDica(ev, n) {
     if (!n) { dica.hidden = true; return; }
     const { s } = dados.d[n];
-    dica.innerHTML = `<b>Cota ${n.toLocaleString('pt-BR')}</b>` + (s ? `<br>${s.segmento || ''}${s.cancelada ? ' · cancelada' : (s.contemplada ? ' · contemplada' : '')}<br>${(typeof esc === 'function' ? esc(s.lead || '') : (s.lead || ''))}${s.responsavel ? `<br><small>${typeof esc === 'function' ? esc(s.responsavel) : s.responsavel}</small>` : ''}` : '<br>Disponível');
+    dica.innerHTML = `<b>Cota ${n.toLocaleString('pt-BR')}</b>` + (s ? `<br>${esc(s.segmento)}${s.cancelada ? ' · cancelada' : (s.contemplada ? ' · contemplada' : '')}<br>${esc(s.lead || '')}${s.responsavel ? `<br><small>${esc(s.responsavel)}</small>` : ''}` : '<br>Disponível');
     dica.hidden = false;
     const r = dica.parentElement.getBoundingClientRect(); let x = ev.clientX - r.left + 14, y = ev.clientY - r.top + 14;
     if (x + 220 > r.width) x = ev.clientX - r.left - 220; if (y + 90 > r.height) y = ev.clientY - r.top - 90;
@@ -27703,7 +27760,7 @@ body.vl-simples .sidebar .nav > .nav-section-label { display: none !important; }
     dados = lerDados(); aberto = true;
     const filtroSeg = document.getElementById('cotaCategoryFilter'), filtroCons = document.getElementById('cotaFilterConsultor');
     const filtros = [filtroCons && filtroCons.value !== 'all' ? filtroCons.options[filtroCons.selectedIndex].text : '', filtroSeg && filtroSeg.value !== 'all' ? filtroSeg.options[filtroSeg.selectedIndex].text : ''].filter(Boolean);
-    info.innerHTML = `<b>${dados.vendidas.toLocaleString('pt-BR')}</b> de 10.000 ocupadas` + (filtros.length ? ` · filtro: ${filtros.join(' · ')}` : '');
+    info.innerHTML = `<b>${dados.vendidas.toLocaleString('pt-BR')}</b> de 10.000 ocupadas` + (filtros.length ? ` · filtro: ${esc(filtros.join(' · '))}` : '');
     document.getElementById('mapaTudo').hidden = false; document.body.style.overflow = 'hidden';
     requestAnimationFrame(medir);
   }
